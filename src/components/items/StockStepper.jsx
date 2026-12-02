@@ -30,12 +30,12 @@ export default function StockStepper({ quantity, name, onAdjust, onSet, onResult
     if (v !== quantity) run(() => onSet(v), `${name}: ${v}개로 저장했어요`)
   }
 
+  // 수량(이름 줄 오른쪽)과 ▲▼(그 아래)를 카드 그리드의 각 칸에 직접 배치하도록 display: contents 로 감싼다.
   return (
-    <div className={`stepper${busy ? ' is-busy' : ''}`} aria-busy={busy}>
-      <button type="button" aria-label={`${name} 수량 줄이기`} disabled={busy || quantity <= 0} onClick={() => run(() => onAdjust(-1), `${name}: ${quantity - 1}개`)}>−</button>
+    <div className="stock" aria-busy={busy}>
       {editing ? (
         <input
-          className="stepper-input"
+          className="stock-input"
           type="number"
           min="0"
           step="1"
@@ -55,11 +55,14 @@ export default function StockStepper({ quantity, name, onAdjust, onSet, onResult
           aria-label={`${name} 수량 직접 입력`}
         />
       ) : (
-        <button type="button" className={`stepper-qty${quantity === 0 ? ' is-zero' : ''}`} disabled={busy} aria-label={`${name} 수량 ${quantity}개, 눌러서 직접 입력`} onClick={() => { setDraft(String(quantity)); setEditing(true) }}>
+        <button type="button" className={`stock-qty${quantity === 0 ? ' is-zero' : ''}`} disabled={busy} aria-label={`${name} 수량 ${quantity}개, 눌러서 직접 입력`} onClick={() => { setDraft(String(quantity)); setEditing(true) }}>
           {busy ? '…' : quantity}
         </button>
       )}
-      <button type="button" aria-label={`${name} 수량 늘리기`} disabled={busy} onClick={() => run(() => onAdjust(1), `${name}: ${quantity + 1}개`)}>+</button>
+      <div className="stock-arrows">
+        <button type="button" aria-label={`${name} 수량 늘리기`} disabled={busy} onClick={() => run(() => onAdjust(1), `${name}: ${quantity + 1}개`)}>▲</button>
+        <button type="button" aria-label={`${name} 수량 줄이기`} disabled={busy || quantity <= 0} onClick={() => run(() => onAdjust(-1), `${name}: ${quantity - 1}개`)}>▼</button>
+      </div>
     </div>
   )
 }
