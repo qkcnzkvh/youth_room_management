@@ -1,14 +1,19 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import BackButton from '../components/common/BackButton.jsx'
+import ScrollTopButton from '../components/common/ScrollTopButton.jsx'
+import CabinetView from '../components/cabinet/CabinetView.jsx'
+import { CABINETS, inCell } from '../config/cabinets.js'
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import ItemCard from '../components/items/ItemCard.jsx'
 import ItemFormModal from '../components/items/ItemFormModal.jsx'
 import { useItems } from '../lib/ItemsContext.jsx'
 import { useToast } from '../components/common/Toast.jsx'
 
-// 공간별 비품 목록과 추가·수정·삭제. 지금은 임시 저장소(메모리)를 쓴다.
+// 공간별 비품 목록과 추가·수정·삭제.
+// 캐비넷 공간(CABINETS)은 /space/:slug 에서 캐비넷 모양을 먼저 보여주고, /space/:slug/:cell 에서 그 칸의 비품을 보여준다.
 export default function Space({ notFound }) {
-  const { slug } = useParams()
+  const { slug, cell } = useParams()
   const { spaces, status, reload, items: allItems, addItem, updateItem, deleteItem } = useItems()
   const toast = useToast()
   const [form, setForm] = useState(null) // null | 'new' | item
@@ -21,7 +26,7 @@ export default function Space({ notFound }) {
   if (status === 'error') {
     return (
       <main className="home">
-        <Link to="/" className="chip">← 메인으로</Link>
+        <BackButton to="/" label="메인으로" />
         <section className="map-card placeholder-card">
           <h1>불러오지 못했어요</h1>
           <p>네트워크나 설정을 확인한 뒤 다시 시도해 주세요.</p>
@@ -33,7 +38,7 @@ export default function Space({ notFound }) {
   if (notFound || !space) {
     return (
       <main className="home">
-        <Link to="/" className="chip">← 메인으로</Link>
+        <BackButton to="/" label="메인으로" />
         <section className="map-card placeholder-card">
           <h1>찾을 수 없는 공간이에요</h1>
           <p>{slug ? `"${slug}"` : '이 주소'}에 해당하는 공간이 없습니다.</p>
@@ -42,21 +47,36 @@ export default function Space({ notFound }) {
     )
   }
 
-  const items = allItems.filter((i) => i.slug === slug)
-  // 칸(서랍)이 하나라도 지정된 공간은 칸별로 묶어 보여준다. 칸 미지정 비품은 맨 아래.
+  const byName = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })
+  const items = allItems.filter((i) => i.slug === slug).sort(byName) // 기본은 가나다 순
+  const cabinet = CABINETS[slug]
+  const cellKeys = cabinet ? cabinet.rows.flat().filter(Boolean) : []
+  const cellInfo = cell && cell !== '__none' ? cellKeys.find((c) => c.key === cell) : null
+  const inCabinetOverview = cabinet && !cell
+  // 캐비넷 안의 한 칸: 그 칸 비품만. 그 외 공간: 칸 이름이 있으면 칸별 묶음.
+  const shown = !cabinet || !cell
+    ? items
+    : cell === '__none'
+      ? items.filter((i) => !cellKeys.some((c) => inCell(i.slot, c.key)))
+      : items.filter((i) => inCell(i.slot, cell))
   const slots = [...new Set(items.map((i) => i.slot).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }))
-  const groups = slots.length
-    ? [...slots.map((name) => ({ name, list: items.filter((i) => i.slot === name) })), ...(items.some((i) => !i.slot) ? [{ name: '칸 미지정', list: items.filter((i) => !i.slot) }] : [])]
-    : [{ name: null, list: items }]
+  const useGroups = !cabinet && slots.length > 0
+  const groups = useGroups
+    ? [...slots.map((name) => ({ name, list: shown.filter((i) => i.slot === name) })), ...(shown.some((i) => !i.slot) ? [{ name: '칸 미지정', list: shown.filter((i) => !i.slot) }] : [])]
+    : [{ name: null, list: shown }]
+  const defaultSlot = cell && cell !== '__none' ? (shown[0]?.slot || cell) : ''
+  const title = cell ? (cell === '__none' ? '칸 미지정' : cell) : space.name
+  const subtitle = cell ? `${space.name}${cellInfo?.desc ? ` · ${cellInfo.desc}` : ''} · 비품 ${shown.length}종` : `비품 ${items.length}종`
   return (
     <main className="home space-page">
-      <Link to="/" className="chip">← 메인으로</Link>
+      <BackButton to={cell ? `/space/${slug}` : '/'} label={cell ? `${space.name}로` : '메인으로'} />
       <header className="home-head space-head">
-        <h1>{space.name}</h1>
-        <p>비품 {items.length}종</p>
-        <button type="button" className="btn primary add-btn" onClick={() => setForm('new')}>+ 비품 추가</button>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+        {!inCabinetOverview && <button type="button" className="btn primary add-btn" onClick={() => setForm('new')}>+ 비품 추가</button>}
       </header>
-      {items.length === 0 ? (
+      {inCabinetOverview && <CabinetView slug={slug} rows={cabinet.rows} items={items} />}
+      {!inCabinetOverview && (shown.length === 0 ? (
         <section className="map-card placeholder-card">
           <p>아직 등록된 비품이 없어요.</p>
         </section>
@@ -71,11 +91,13 @@ export default function Space({ notFound }) {
             </ul>
           </section>
         ))
-      )}
+      ))}
+      {!inCabinetOverview && <ScrollTopButton />}
       {form && (
         <ItemFormModal
           item={form === 'new' ? null : form}
           slots={slots}
+          defaultSlot={defaultSlot}
           onCancel={() => setForm(null)}
           onSubmit={async (data) => {
             try {

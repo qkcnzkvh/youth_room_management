@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import BackButton from '../components/common/BackButton.jsx'
 import { useToast } from '../components/common/Toast.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useItems } from '../lib/ItemsContext.jsx'
@@ -15,6 +15,8 @@ export default function Admin() {
   const [users, setUsers] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [names, setNames] = useState({})
+  const [open, setOpen] = useState({ users: false, spaces: false })
+  const toggle = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }))
 
   const loadUsers = useCallback(async () => {
     const { data, error } = await supabase.from('profiles').select('*').order('created_at')
@@ -43,48 +45,59 @@ export default function Admin() {
     reload()
   }
 
+  const pending = (users ?? []).filter((u) => u.status === 'pending').length
+
   return (
     <main className="home space-page">
-      <Link to="/" className="chip">← 메인으로</Link>
+      <BackButton to="/" label="메인으로" />
       <header className="home-head space-head"><h1>관리자</h1></header>
 
-      <h2 className="section-title">사용자</h2>
-      {!users ? <p className="hint">불러오는 중…</p> : (
+      <button type="button" className="fold-head" aria-expanded={open.users} onClick={() => toggle('users')}>
+        <span>사용자 관리{pending > 0 && <b className="badge pending">승인 대기 {pending}</b>}</span>
+        <span className="fold-arrow">{open.users ? '▲' : '▼'}</span>
+      </button>
+      {open.users && (!users ? <p className="hint">불러오는 중…</p> : (
         <ul className="item-list">
           {users.map((u) => {
             const me = u.id === session.user.id
             return (
-              <li key={u.id} className="item-card user-row">
-                <div className="item-info">
-                  <strong>{u.name}{me && ' (나)'}{u.role === 'admin' && <b className="badge">마스터</b>}</strong>
-                  <small>{STATUS_LABEL[u.status]}</small>
+              <li key={u.id} className="user-row">
+                <div className="user-side">
+                  {!me && (u.status === 'approved'
+                    ? <button type="button" className="btn danger" disabled={!!busyId} onClick={() => update(u, { status: 'blocked' }, `${u.name} 해제`)}>해제</button>
+                    : <button type="button" className="btn primary" disabled={!!busyId} onClick={() => update(u, { status: 'approved' }, `${u.name} 승인`)}>승인</button>)}
                 </div>
-                {!me && (
-                  <div className="user-actions">
-                    {u.status !== 'approved' && <button type="button" className="btn primary" disabled={!!busyId} onClick={() => update(u, { status: 'approved' }, `${u.name} 승인`)}>승인</button>}
-                    {u.status === 'approved' && <button type="button" className="btn danger" disabled={!!busyId} onClick={() => update(u, { status: 'blocked' }, `${u.name} 해제`)}>해제</button>}
-                    {u.status === 'approved' && (
-                      <button type="button" className="btn" disabled={!!busyId} onClick={() => update(u, { role: u.role === 'admin' ? 'user' : 'admin' }, u.role === 'admin' ? '관리자 해제' : '관리자 지정')}>
-                        {u.role === 'admin' ? '관리자 해제' : '관리자 지정'}
-                      </button>
-                    )}
-                  </div>
-                )}
+                <div className="user-name">
+                  <strong>{u.name}{me && ' (나)'}</strong>
+                  <small>{STATUS_LABEL[u.status]}{u.role === 'admin' && ' · 마스터'}</small>
+                </div>
+                <div className="user-side user-side-right">
+                  {!me && u.status === 'approved' && (
+                    <button type="button" className="btn" disabled={!!busyId} onClick={() => update(u, { role: u.role === 'admin' ? 'user' : 'admin' }, u.role === 'admin' ? '관리자 해제' : '관리자 지정')}>
+                      {u.role === 'admin' ? '관리자 해제' : '관리자 지정'}
+                    </button>
+                  )}
+                </div>
               </li>
             )
           })}
         </ul>
-      )}
+      ))}
 
-      <h2 className="section-title">공간 이름</h2>
-      <ul className="item-list">
-        {spaces.map((s) => (
-          <li key={s.id} className="item-card">
-            <input className="space-name-input" value={names[s.slug] ?? s.name} maxLength={30} onChange={(e) => setNames((n) => ({ ...n, [s.slug]: e.target.value }))} aria-label={`${s.name} 이름`} />
-            <button type="button" className="btn" onClick={() => rename(s)} disabled={(names[s.slug] ?? s.name).trim() === s.name}>저장</button>
-          </li>
-        ))}
-      </ul>
+      <button type="button" className="fold-head" aria-expanded={open.spaces} onClick={() => toggle('spaces')}>
+        <span>공간 이름</span>
+        <span className="fold-arrow">{open.spaces ? '▲' : '▼'}</span>
+      </button>
+      {open.spaces && (
+        <ul className="item-list">
+          {spaces.map((sp) => (
+            <li key={sp.id} className="space-edit">
+              <input className="space-name-input" value={names[sp.slug] ?? sp.name} maxLength={30} onChange={(e) => setNames((n) => ({ ...n, [sp.slug]: e.target.value }))} aria-label={`${sp.name} 이름`} />
+              <button type="button" className="btn save-btn" onClick={() => rename(sp)} disabled={(names[sp.slug] ?? sp.name).trim() === sp.name}>저장</button>
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   )
 }

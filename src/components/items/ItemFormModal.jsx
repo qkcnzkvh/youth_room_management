@@ -1,10 +1,10 @@
 import { useState } from 'react'
 
 // 비품 추가/수정 폼. item이 있으면 수정, 없으면 추가. 사진과 메모는 선택.
-export default function ItemFormModal({ item, slots = [], onSubmit, onCancel }) {
+export default function ItemFormModal({ item, slots = [], defaultSlot = '', onSubmit, onCancel }) {
   const [name, setName] = useState(item?.name ?? '')
   const [quantity, setQuantity] = useState(String(item?.quantity ?? 0))
-  const [slot, setSlot] = useState(item?.slot ?? '')
+  const [slot, setSlot] = useState(item ? item.slot ?? '' : defaultSlot)
   const [note, setNote] = useState(item?.note ?? '')
   const [photo, setPhoto] = useState(item?.photo ?? null)
   const [photoFile, setPhotoFile] = useState(null)

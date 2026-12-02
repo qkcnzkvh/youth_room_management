@@ -16,6 +16,7 @@ export default function App() {
         <Route path="/pending" element={<Pending />} />
         <Route path="/" element={<AuthGuard><Home /></AuthGuard>} />
         <Route path="/space/:slug" element={<AuthGuard><Space /></AuthGuard>} />
+        <Route path="/space/:slug/:cell" element={<AuthGuard><Space /></AuthGuard>} />
         <Route path="/admin" element={<AuthGuard admin><Admin /></AuthGuard>} />
         <Route path="*" element={<AuthGuard><Space notFound /></AuthGuard>} />
       </Routes>
