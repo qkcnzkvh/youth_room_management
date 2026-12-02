@@ -23,12 +23,43 @@ const toItem = (row, slugById) => ({
   photo: photoUrl(row.photo_path),
 })
 
+const toCell = (row, slugById) => ({
+  id: row.id,
+  slug: slugById[row.space_id],
+  key: row.name,
+  desc: row.description ?? '',
+  row: row.row_idx,
+  col: row.col_idx,
+  rowSpan: row.row_span,
+  colSpan: row.col_span,
+})
+
 export async function fetchAll() {
   const spaces = check(await supabase.from('spaces').select('id, slug, name, sort_order').order('sort_order'))
   const rows = check(await supabase.from('items').select('*').order('id'))
   const slugById = Object.fromEntries(spaces.map((s) => [s.id, s.slug]))
-  return { spaces, items: rows.map((r) => toItem(r, slugById)) }
+  // 칸 테이블(cabinet_cells.sql)을 아직 만들지 않았어도 앱이 멈추지 않게, 실패하면 빈 목록으로 둔다.
+  const { data: cellRows, error } = await supabase.from('cabinet_cells').select('*')
+  if (error) console.warn('cabinet_cells를 불러오지 못했어요(SQL 미실행?):', error.message)
+  return { spaces, items: rows.map((r) => toItem(r, slugById)), cells: (cellRows ?? []).map((r) => toCell(r, slugById)) }
 }
+
+export async function renameSpaceRow(id, name) {
+  check(await supabase.from('spaces').update({ name }).eq('id', id))
+}
+
+export async function insertCell(spaceId, slug, c) {
+  const row = check(
+    await supabase.from('cabinet_cells').insert({ space_id: spaceId, name: c.key, description: c.desc ?? '', row_idx: c.row, col_idx: c.col, row_span: c.rowSpan ?? 1, col_span: c.colSpan ?? 1 }).select().single(),
+  )
+  return toCell(row, { [spaceId]: slug })
+}
+
+export async function updateCellRow(id, patch) {
+  check(await supabase.from('cabinet_cells').update(patch).eq('id', id))
+}
+export const renameCellRpc = async (id, name) => check(await supabase.rpc('rename_cabinet_cell', { p_id: id, p_name: name }))
+export const deleteCellRow = async (id) => check(await supabase.from('cabinet_cells').delete().eq('id', id))
 
 export async function uploadPhoto(file) {
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')

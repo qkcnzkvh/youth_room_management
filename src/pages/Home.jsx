@@ -45,7 +45,7 @@ export default function Home() {
     timer.current = setTimeout(() => {
       timer.current = null
       navigate(`/space/${slug}`)
-    }, 480)
+    }, 300)
   }
 
   useEffect(() => {

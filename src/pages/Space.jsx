@@ -1,9 +1,14 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import BackButton from '../components/common/BackButton.jsx'
 import ScrollTopButton from '../components/common/ScrollTopButton.jsx'
 import CabinetView from '../components/cabinet/CabinetView.jsx'
-import { CABINETS, inCell } from '../config/cabinets.js'
+import { inCell } from '../config/cabinets.js'
+import EditableTitle from '../components/common/EditableTitle.jsx'
+import NameDialog from '../components/common/NameDialog.jsx'
+import { sortCells } from '../lib/cabinetGrid.js'
+import { useAuth } from '../lib/auth.jsx'
+import { supabase } from '../lib/supabase.js'
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import ItemCard from '../components/items/ItemCard.jsx'
 import ItemFormModal from '../components/items/ItemFormModal.jsx'
@@ -14,7 +19,13 @@ import { useToast } from '../components/common/Toast.jsx'
 // 캐비넷 공간(CABINETS)은 /space/:slug 에서 캐비넷 모양을 먼저 보여주고, /space/:slug/:cell 에서 그 칸의 비품을 보여준다.
 export default function Space({ notFound }) {
   const { slug, cell } = useParams()
-  const { spaces, status, reload, items: allItems, addItem, updateItem, deleteItem } = useItems()
+  const { spaces, status, reload, items: allItems, addItem, updateItem, deleteItem, isCabinet, cabinetCells, renameSpace, addCell, updateCell, deleteCell } = useItems()
+  const { isAdmin } = useAuth()
+  const navigate = useNavigate()
+  const canEdit = isAdmin || !supabase // 임시 데이터 모드에서는 누구나(시험용)
+  const [layoutEdit, setLayoutEdit] = useState(false)
+  const [newCellAt, setNewCellAt] = useState(null) // { row, col }
+  const [cellToDelete, setCellToDelete] = useState(null)
   const toast = useToast()
   const [form, setForm] = useState(null) // null | 'new' | item
   const [toDelete, setToDelete] = useState(null)
@@ -49,8 +60,8 @@ export default function Space({ notFound }) {
 
   const byName = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })
   const items = allItems.filter((i) => i.slug === slug).sort(byName) // 기본은 가나다 순
-  const cabinet = CABINETS[slug]
-  const cellKeys = cabinet ? cabinet.rows.flat().filter(Boolean) : []
+  const cabinet = isCabinet(slug) ? sortCells(cabinetCells(slug)) : null
+  const cellKeys = cabinet ?? []
   const cellInfo = cell && cell !== '__none' ? cellKeys.find((c) => c.key === cell) : null
   const inCabinetOverview = cabinet && !cell
   // 캐비넷 안의 한 칸: 그 칸 비품만. 그 외 공간: 칸 이름이 있으면 칸별 묶음.
@@ -65,17 +76,46 @@ export default function Space({ notFound }) {
     ? [...slots.map((name) => ({ name, list: shown.filter((i) => i.slot === name) })), ...(shown.some((i) => !i.slot) ? [{ name: '칸 미지정', list: shown.filter((i) => !i.slot) }] : [])]
     : [{ name: null, list: shown }]
   const defaultSlot = cell && cell !== '__none' ? (shown[0]?.slot || cell) : ''
+  const layoutEditable = canEdit && inCabinetOverview && cabinet.length > 0 && !cabinet[0].readOnly
+  const run = async (fn, okMsg) => {
+    try { await fn(); if (okMsg) toast(okMsg) } catch (e) { toast(e.message || '저장하지 못했어요.', 'error'); throw e }
+  }
   const title = cell ? (cell === '__none' ? '칸 미지정' : cell) : space.name
   const subtitle = cell ? `${space.name}${cellInfo?.desc ? ` · ${cellInfo.desc}` : ''} · 비품 ${shown.length}종` : `비품 ${items.length}종`
   return (
     <main className="home space-page">
       <BackButton to={cell ? `/space/${slug}` : '/'} label={cell ? `${space.name}로` : '메인으로'} />
       <header className="home-head space-head">
-        <h1>{title}</h1>
+        <EditableTitle
+          key={title}
+          value={title}
+          canEdit={canEdit && cell !== '__none' && !(cell && cellInfo?.readOnly)}
+          onSave={(name) => run(async () => {
+            if (cell) {
+              await updateCell(cellInfo, { key: name })
+              navigate(`/space/${slug}/${encodeURIComponent(name)}`, { replace: true })
+            } else {
+              await renameSpace(space, name)
+            }
+          }, `"${name}"(으)로 바꿨어요`)}
+        />
         <p>{subtitle}</p>
+        {layoutEditable && (
+          <button type="button" className={`btn edit-layout${layoutEdit ? ' primary' : ''}`} onClick={() => setLayoutEdit((v) => !v)}>
+            {layoutEdit ? '편집 끝내기' : '칸 배치 편집'}
+          </button>
+        )}
         {!inCabinetOverview && <button type="button" className="btn primary add-btn" onClick={() => setForm('new')}>+ 비품 추가</button>}
       </header>
-      {inCabinetOverview && <CabinetView slug={slug} rows={cabinet.rows} items={items} />}
+      {inCabinetOverview && <CabinetView
+          slug={slug}
+          cells={cabinet}
+          items={items}
+          editing={layoutEdit && layoutEditable}
+          onAddAt={(row, col) => setNewCellAt({ row, col })}
+          onResize={(c, patch) => run(() => updateCell(c, patch)).catch(() => {})}
+          onDelete={setCellToDelete}
+        />}
       {!inCabinetOverview && (shown.length === 0 ? (
         <section className="map-card placeholder-card">
           <p>아직 등록된 비품이 없어요.</p>
@@ -108,6 +148,30 @@ export default function Space({ notFound }) {
             } catch (e) {
               toast(e.message, 'error') // 실패하면 폼을 열어 둬서 입력을 잃지 않게 한다
             }
+          }}
+        />
+      )}
+      {newCellAt && (
+        <NameDialog
+          title="새 칸 만들기"
+          label="칸 이름"
+          onCancel={() => setNewCellAt(null)}
+          onSubmit={async (name) => {
+            try {
+              await run(() => addCell(slug, { key: name, ...newCellAt }), `"${name}" 칸을 만들었어요`)
+              setNewCellAt(null)
+            } catch { /* 안내는 run 이 띄움 */ }
+          }}
+        />
+      )}
+      {cellToDelete && (
+        <ConfirmDialog
+          title="칸 삭제"
+          message={`"${cellToDelete.key}" 칸을 없앨까요? 그 칸의 비품은 지워지지 않고 "칸 미지정"으로 옮겨져요.`}
+          onCancel={() => setCellToDelete(null)}
+          onConfirm={async () => {
+            try { await run(() => deleteCell(cellToDelete), '칸을 삭제했어요') } catch { /* 안내는 run 이 띄움 */ }
+            setCellToDelete(null)
           }}
         />
       )}

@@ -4,18 +4,44 @@ import { useToast } from '../components/common/Toast.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { useItems } from '../lib/ItemsContext.jsx'
 import { supabase } from '../lib/supabase.js'
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
+import NameDialog from '../components/common/NameDialog.jsx'
+import { firstFree, sortCells } from '../lib/cabinetGrid.js'
 
 const STATUS_LABEL = { pending: '승인 대기', approved: '승인됨', blocked: '차단됨' }
 const ORDER = { pending: 0, approved: 1, blocked: 2 }
 
+// 캐비넷의 칸 한 줄: 이름·설명 수정, 삭제
+function CellRow({ cell, onSave, onDelete }) {
+  const [key, setKey] = useState(cell.key)
+  const [desc, setDesc] = useState(cell.desc)
+  const [busy, setBusy] = useState(false)
+  const dirty = key.trim() !== cell.key || desc.trim() !== cell.desc
+  const save = async () => {
+    setBusy(true)
+    try { await onSave(cell, { key, desc: desc.trim() }) } finally { setBusy(false) }
+  }
+  return (
+    <li className="cell-edit">
+      <input className="space-name-input" value={key} maxLength={30} onChange={(e) => setKey(e.target.value)} aria-label={`${cell.key} 칸 이름`} />
+      <input className="space-name-input cell-desc" value={desc} maxLength={30} placeholder="설명(선택)" onChange={(e) => setDesc(e.target.value)} aria-label={`${cell.key} 설명`} />
+      <button type="button" className="btn save-btn" disabled={!dirty || busy} onClick={save}>저장</button>
+      <button type="button" className="btn danger cell-del" disabled={busy} onClick={() => onDelete(cell)} aria-label={`${cell.key} 삭제`}>삭제</button>
+    </li>
+  )
+}
+
 export default function Admin() {
   const { session } = useAuth()
-  const { spaces, reload } = useItems()
+  const { spaces, reload, isCabinet, cabinetCells, renameSpace, addCell, updateCell, deleteCell } = useItems()
   const toast = useToast()
   const [users, setUsers] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [names, setNames] = useState({})
   const [open, setOpen] = useState({ users: false, spaces: false })
+  const [cellOpen, setCellOpen] = useState({})
+  const [addingTo, setAddingTo] = useState(null) // space
+  const [cellToDelete, setCellToDelete] = useState(null)
   const toggle = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }))
 
   const loadUsers = useCallback(async () => {
@@ -39,10 +65,21 @@ export default function Admin() {
     const name = (names[space.slug] ?? space.name).trim()
     if (!name) return toast('이름을 입력해 주세요.', 'error')
     if (name === space.name) return
-    const { error } = await supabase.from('spaces').update({ name }).eq('id', space.id)
-    if (error) return toast('이름을 바꾸지 못했어요.', 'error')
-    toast(`"${name}"(으)로 바꿨어요`)
-    reload()
+    try {
+      await renameSpace(space, name)
+      toast(`"${name}"(으)로 바꿨어요`)
+    } catch (e) {
+      toast(e.message || '이름을 바꾸지 못했어요.', 'error')
+    }
+  }
+
+  const saveCell = async (cell, patch) => {
+    try {
+      await updateCell(cell, patch)
+      toast('저장했어요')
+    } catch (e) {
+      toast(e.message || '저장하지 못했어요.', 'error')
+    }
   }
 
   const pending = (users ?? []).filter((u) => u.status === 'pending').length
@@ -95,12 +132,63 @@ export default function Admin() {
       {open.spaces && (
         <ul className="item-list">
           {spaces.map((sp) => (
-            <li key={sp.id} className="space-edit">
-              <input className="space-name-input" value={names[sp.slug] ?? sp.name} maxLength={30} onChange={(e) => setNames((n) => ({ ...n, [sp.slug]: e.target.value }))} aria-label={`${sp.name} 이름`} />
-              <button type="button" className="btn save-btn" onClick={() => rename(sp)} disabled={(names[sp.slug] ?? sp.name).trim() === sp.name}>저장</button>
+            <li key={sp.id} className="space-block">
+              <div className="space-edit">
+                <input className="space-name-input" value={names[sp.slug] ?? sp.name} maxLength={30} onChange={(e) => setNames((n) => ({ ...n, [sp.slug]: e.target.value }))} aria-label={`${sp.name} 이름`} />
+                <button type="button" className="btn save-btn" onClick={() => rename(sp)} disabled={(names[sp.slug] ?? sp.name).trim() === sp.name}>저장</button>
+              </div>
+              {isCabinet(sp.slug) && (() => {
+                const list = sortCells(cabinetCells(sp.slug))
+                const readOnly = list.length > 0 && list[0].readOnly
+                return (
+                  <div className="cell-section">
+                    <button type="button" className="sub-fold" aria-expanded={!!cellOpen[sp.slug]} onClick={() => setCellOpen((o) => ({ ...o, [sp.slug]: !o[sp.slug] }))}>
+                      <span>하위 목록 · 칸 {list.length}개</span>
+                      <span className="fold-arrow">{cellOpen[sp.slug] ? '▲' : '▼'}</span>
+                    </button>
+                    {cellOpen[sp.slug] && (readOnly ? (
+                      <p className="hint">칸 편집을 쓰려면 먼저 Supabase SQL Editor에서 cabinet_cells.sql(과 칸 시드)을 실행해 주세요.</p>
+                    ) : (
+                      <>
+                        <ul className="item-list">
+                          {list.map((c) => <CellRow key={c.id} cell={c} onSave={saveCell} onDelete={setCellToDelete} />)}
+                        </ul>
+                        <button type="button" className="btn add-cell" onClick={() => setAddingTo(sp)}>+ 칸 추가</button>
+                      </>
+                    ))}
+                  </div>
+                )
+              })()}
             </li>
           ))}
         </ul>
+      )}
+      {addingTo && (
+        <NameDialog
+          title={`${addingTo.name}에 칸 추가`}
+          label="칸 이름"
+          onCancel={() => setAddingTo(null)}
+          onSubmit={async (name) => {
+            try {
+              await addCell(addingTo.slug, { key: name, ...firstFree(cabinetCells(addingTo.slug)) })
+              toast(`"${name}" 칸을 만들었어요`)
+              setAddingTo(null)
+            } catch (e) {
+              toast(e.message || '칸을 만들지 못했어요.', 'error')
+            }
+          }}
+        />
+      )}
+      {cellToDelete && (
+        <ConfirmDialog
+          title="칸 삭제"
+          message={`"${cellToDelete.key}" 칸을 없앨까요? 그 칸의 비품은 지워지지 않고 "칸 미지정"으로 옮겨져요.`}
+          onCancel={() => setCellToDelete(null)}
+          onConfirm={async () => {
+            try { await deleteCell(cellToDelete); toast('칸을 삭제했어요') } catch (e) { toast(e.message || '삭제하지 못했어요.', 'error') }
+            setCellToDelete(null)
+          }}
+        />
       )}
     </main>
   )

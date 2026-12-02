@@ -252,7 +252,32 @@ button, a, [role='link'], [role='tab'] { touch-action: manipulation; -webkit-tap
 
 /* ---- 화면 전환 애니메이션: 메인 → 공간 줌인 ---- */
 .room-scroll.is-zooming { overflow: hidden; }
-.room-wrap.zoom-in { transform: scale(3.2); opacity: 0; transition: transform .48s cubic-bezier(.5, 0, .75, .4), opacity .22s ease-in .26s; pointer-events: none; }
+.room-wrap.zoom-in { transform: scale(3.2); opacity: 0; transition: transform .3s cubic-bezier(.5, 0, .75, .4), opacity .14s ease-in .16s; pointer-events: none; }
 main.home { animation: page-in .38s cubic-bezier(.2, .7, .3, 1); }
 @keyframes page-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { main.home { animation: none; } .room-wrap.zoom-in { transition: none; } }
+
+/* ---- 제목 수정, 칸 배치 편집, 관리자 하위 목록 ---- */
+h1.is-editable { cursor: text; }
+.title-input { font: inherit; font-size: 26px; font-weight: 700; text-align: center; color: var(--ink); border: 2px solid var(--lav); border-radius: 16px; padding: 6px 12px; width: min(100%, 360px); background: #fff; }
+.edit-layout { margin-top: 10px; }
+.door-add { cursor: pointer; font-size: 26px; color: #8a6b3d; border-style: dashed; }
+.door-edit { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; padding-right: 44px; }
+.door-edit::after { display: none; }
+.size-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.size-step { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-soft); }
+.size-step b { min-width: 14px; text-align: center; color: var(--ink); font-size: 14px; }
+.size-step button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: #fff; font-size: 16px; font-weight: 700; cursor: pointer; color: var(--ink); }
+.size-step button:disabled { opacity: .35; cursor: default; }
+.door-del { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: #ffd7df; color: #c2305a; font-weight: 700; cursor: pointer; }
+.space-block { display: grid; gap: 8px; list-style: none; min-width: 0; }
+.space-block > .space-edit { width: 100%; }
+.cell-section { margin: 0 6px 6px 18px; display: grid; gap: 8px; min-width: 0; }
+.sub-fold { width: 100%; display: flex; justify-content: space-between; align-items: center; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid var(--lav); border-radius: 16px; padding: 10px 14px; cursor: pointer; }
+.cell-edit { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 10px; }
+.cell-edit .space-name-input { width: 100%; height: 46px; font-size: 16px; }
+.cell-edit .save-btn, .cell-edit .cell-del { height: 44px; min-width: 0; padding: 0 12px; font-size: 15px; }
+.add-cell { height: 48px; font-size: 16px; font-weight: 700; }
+.size-step { white-space: nowrap; }
+.size-row { flex-direction: column; align-items: flex-start; }
+.door-edit strong { padding-right: 6px; }
