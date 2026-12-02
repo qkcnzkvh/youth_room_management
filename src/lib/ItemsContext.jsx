@@ -59,7 +59,7 @@ export function ItemsProvider({ children }) {
       // data: { name, quantity, note, photo(미리보기/기존 URL 또는 null), photoFile(새 파일) }
       addItem: async (slug, data) => {
         if (!supabase) {
-          setItems((list) => [...list, { id: Date.now(), slug, photo: data.photo, name: data.name, quantity: data.quantity, note: data.note }])
+          setItems((list) => [...list, { id: Date.now(), slug, photo: data.photo, name: data.name, quantity: data.quantity, note: data.note, slot: data.slot ?? '' }])
           return
         }
         const photoPath = data.photoFile ? await api.uploadPhoto(data.photoFile) : null
@@ -72,14 +72,14 @@ export function ItemsProvider({ children }) {
         }
       },
       updateItem: async (item, data) => {
-        if (!supabase) return patch(item.id, { name: data.name, quantity: data.quantity, note: data.note, photo: data.photo })
+        if (!supabase) return patch(item.id, { name: data.name, quantity: data.quantity, note: data.note, slot: data.slot ?? '', photo: data.photo })
         let photoPath = item.photoPath ?? null
         const oldPath = photoPath
         if (data.photoFile) photoPath = await api.uploadPhoto(data.photoFile)
         else if (!data.photo) photoPath = null
         try {
           // 수량은 재고 조절 함수가 맡으므로 여기서는 이름·메모·사진만 바꾼다. 수량이 달라졌으면 set_stock으로 따로 반영.
-          let updated = await api.updateItemRow(item.id, item.slug, spaceOf(item.slug).id, { name: data.name, note: data.note, photo_path: photoPath })
+          let updated = await api.updateItemRow(item.id, item.slug, spaceOf(item.slug).id, { name: data.name, note: data.note, slot: data.slot ?? '', photo_path: photoPath })
           if (data.quantity !== item.quantity) updated = { ...updated, quantity: await api.rpcSet(item.id, data.quantity) }
           setItems((list) => list.map((i) => (i.id === item.id ? updated : i)))
           if (oldPath && oldPath !== photoPath) api.removePhoto(oldPath)

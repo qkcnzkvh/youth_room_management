@@ -1,9 +1,10 @@
 import { useState } from 'react'
 
 // 비품 추가/수정 폼. item이 있으면 수정, 없으면 추가. 사진과 메모는 선택.
-export default function ItemFormModal({ item, onSubmit, onCancel }) {
+export default function ItemFormModal({ item, slots = [], onSubmit, onCancel }) {
   const [name, setName] = useState(item?.name ?? '')
   const [quantity, setQuantity] = useState(String(item?.quantity ?? 0))
+  const [slot, setSlot] = useState(item?.slot ?? '')
   const [note, setNote] = useState(item?.note ?? '')
   const [photo, setPhoto] = useState(item?.photo ?? null)
   const [photoFile, setPhotoFile] = useState(null)
@@ -29,7 +30,7 @@ export default function ItemFormModal({ item, onSubmit, onCancel }) {
     if (!trimmed) return setError('이름을 입력해 주세요.')
     if (!Number.isInteger(qty) || qty < 0) return setError('수량은 0 이상의 정수여야 해요.')
     setSaving(true) // 저장 중 중복 제출 방지
-    await onSubmit({ name: trimmed, quantity: qty, note: note.trim(), photo, photoFile })
+    await onSubmit({ name: trimmed, quantity: qty, note: note.trim(), slot: slot.trim(), photo, photoFile })
     setSaving(false)
   }
 
@@ -39,6 +40,10 @@ export default function ItemFormModal({ item, onSubmit, onCancel }) {
         <h2>{item ? '비품 수정' : '비품 추가'}</h2>
         <label>이름<input value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={40} /></label>
         <label>{item ? '수량' : '초기 수량'}<input type="number" min="0" step="1" inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
+        <label>칸 (선택)
+          <input list="slot-options" value={slot} onChange={(e) => setSlot(e.target.value)} maxLength={30} placeholder="예: 관리1 (서랍·선반 이름)" />
+          <datalist id="slot-options">{slots.map((s) => <option key={s} value={s} />)}</datalist>
+        </label>
         <label>메모 (선택)<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} /></label>
         <div className="photo-field">
           <span>사진 (선택)</span>

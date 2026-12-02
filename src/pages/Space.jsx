@@ -43,6 +43,11 @@ export default function Space({ notFound }) {
   }
 
   const items = allItems.filter((i) => i.slug === slug)
+  // 칸(서랍)이 하나라도 지정된 공간은 칸별로 묶어 보여준다. 칸 미지정 비품은 맨 아래.
+  const slots = [...new Set(items.map((i) => i.slot).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }))
+  const groups = slots.length
+    ? [...slots.map((name) => ({ name, list: items.filter((i) => i.slot === name) })), ...(items.some((i) => !i.slot) ? [{ name: '칸 미지정', list: items.filter((i) => !i.slot) }] : [])]
+    : [{ name: null, list: items }]
   return (
     <main className="home space-page">
       <Link to="/" className="chip">← 메인으로</Link>
@@ -56,15 +61,21 @@ export default function Space({ notFound }) {
           <p>아직 등록된 비품이 없어요.</p>
         </section>
       ) : (
-        <ul className="item-list">
-          {items.map((item) => (
-            <ItemCard key={item.id} item={item} onEdit={setForm} onDelete={setToDelete} />
-          ))}
-        </ul>
+        groups.map((g) => (
+          <section key={g.name ?? 'all'}>
+            {g.name && <h2 className="slot-title">{g.name} <small>{g.list.length}</small></h2>}
+            <ul className="item-list">
+              {g.list.map((item) => (
+                <ItemCard key={item.id} item={item} onEdit={setForm} onDelete={setToDelete} />
+              ))}
+            </ul>
+          </section>
+        ))
       )}
       {form && (
         <ItemFormModal
           item={form === 'new' ? null : form}
+          slots={slots}
           onCancel={() => setForm(null)}
           onSubmit={async (data) => {
             try {

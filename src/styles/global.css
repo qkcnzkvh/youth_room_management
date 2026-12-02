@@ -189,3 +189,6 @@ button, a, [role='link'], [role='tab'] { touch-action: manipulation; -webkit-tap
 .stock-arrows button:active:not(:disabled) { background: var(--pink); }
 .stock-arrows button:disabled { opacity: .35; cursor: not-allowed; }
 .item-actions { grid-area: actions; justify-self: start; }
+
+.slot-title { font-size: 15px; margin: 22px 4px 8px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.slot-title small { font-weight: 400; color: var(--ink-soft); font-size: 12px; background: var(--lav); border-radius: 999px; padding: 1px 8px; }
