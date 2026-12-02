@@ -157,3 +157,21 @@ body {
 .user-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .user-actions .btn { padding: 6px 14px; font-size: 13px; }
 .space-name-input { flex: 1; font: inherit; font-size: 15px; color: var(--ink); border: 2px solid var(--lav); border-radius: 14px; padding: 8px 12px; min-width: 0; }
+
+/* ---- 앱처럼 쓰기: 홈 화면 실행(standalone)·모바일 보정 ---- */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  overscroll-behavior-y: contain;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+input, textarea { -webkit-user-select: text; user-select: text; }
+button, a, [role='link'], [role='tab'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.home { padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(48px, calc(env(safe-area-inset-bottom) + 24px)); }
+.app-header { padding-top: max(12px, env(safe-area-inset-top)); }
+.app-header + .home { padding-top: 12px; }
+.toast-region { bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px)); }
+.modal-backdrop { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
