@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" width="600" height="380" font-family="system-ui, sans-serif">
+  <polygon points="300,60 560,190 300,320 40,190" fill="#f1e2c8" stroke="#d9c3a2" stroke-width="2"/>
+  <polygon points="40,190 300,320 300,340 40,210" fill="#d9c3a2"/>
+  <polygon points="300,320 560,190 560,210 300,340" fill="#c9b08a"/>
+  <g stroke="#6d5a72" stroke-opacity=".35" stroke-linejoin="round">
+    <g><polygon points="150,120 200,95 250,120 200,145" fill="#f6dcc6"/><polygon points="150,120 200,145 200,195 150,170" fill="#e6c4a8"/><polygon points="200,145 250,120 250,170 200,195" fill="#d6b196"/></g>
+    <g><polygon points="320,160 370,135 420,160 370,185" fill="#dcd2f5"/><polygon points="320,160 370,185 370,235 320,210" fill="#c3b7e6"/><polygon points="370,185 420,160 420,210 370,235" fill="#aea0d6"/></g>
+    <g><polygon points="210,230 260,205 310,230 260,255" fill="#c4ead6"/><polygon points="210,230 260,255 260,305 210,280" fill="#a9d6bf"/><polygon points="260,255 310,230 310,280 260,305" fill="#93c4aa"/></g>
+  </g>
+  <text x="300" y="30" text-anchor="middle" font-size="16" fill="#8f7f94">예시 일러스트 (실제 구조는 비공개)</text>
+</svg>

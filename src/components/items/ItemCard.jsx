@@ -1,0 +1,31 @@
+import { useToast } from '../common/Toast.jsx'
+import { useItems } from '../../lib/ItemsContext.jsx'
+import StockStepper from './StockStepper.jsx'
+
+// 비품 카드: 사진(없으면 자리표시), 이름, 수량 조절(즉시 저장), 수정/삭제.
+export default function ItemCard({ item, onEdit, onDelete }) {
+  const { adjustStock, setStock } = useItems()
+  const toast = useToast()
+  return (
+    <li className="item-card">
+      <div className="item-photo" aria-hidden="true">
+        {item.photo ? <img src={item.photo} alt="" /> : <span>📦</span>}
+      </div>
+      <div className="item-info">
+        <strong>{item.name}</strong>
+        {item.note && <small>{item.note}</small>}
+      </div>
+      <StockStepper
+        quantity={item.quantity}
+        name={item.name}
+        onAdjust={(d) => adjustStock(item.id, d)}
+        onSet={(v) => setStock(item.id, v)}
+        onResult={toast}
+      />
+      <div className="item-actions">
+        <button type="button" aria-label={`${item.name} 수정`} onClick={() => onEdit(item)}>✏️</button>
+        <button type="button" aria-label={`${item.name} 삭제`} onClick={() => onDelete(item)}>🗑️</button>
+      </div>
+    </li>
+  )
+}
