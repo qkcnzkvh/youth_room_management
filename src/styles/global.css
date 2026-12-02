@@ -231,17 +231,28 @@ button, a, [role='link'], [role='tab'] { touch-action: manipulation; -webkit-tap
 .fold-arrow { font-size: 13px; color: var(--ink-soft); }
 .badge.pending { background: #ffd7df; color: #c2305a; }
 .user-row {
-  display: grid; grid-template-columns: 76px minmax(0, 1fr) 108px; align-items: center; column-gap: 10px;
-  background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 12px 14px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px;
+  background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 14px 16px;
 }
-.user-side { display: flex; }
-.user-side-right { justify-content: flex-end; }
-.user-side .btn { padding: 8px 10px; font-size: 14px; width: 100%; white-space: nowrap; }
 .user-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.user-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-name strong { font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-name small { color: var(--ink-soft); }
-.space-edit { display: flex; gap: 10px; align-items: center; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 10px 12px; }
-.space-name-input { flex: 1; font: inherit; font-size: 18px; color: var(--ink); border: 2px solid var(--lav); border-radius: 16px; padding: 12px 14px; min-width: 0; height: 52px; }
-.save-btn { font-size: 17px; font-weight: 700; padding: 0 22px; height: 52px; min-width: 84px; }
+.switch { position: relative; width: 52px; height: 30px; border: 0; border-radius: 999px; background: #d9d4dd; cursor: pointer; padding: 0; transition: background .15s; flex: none; }
+.switch .knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+.switch.on { background: #6cc59a; }
+.switch.on .knob { transform: translateX(22px); }
+.role-chip { font: inherit; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 2px solid #d9d4dd; background: transparent; color: #aaa3b0; cursor: pointer; white-space: nowrap; flex: none; }
+.role-chip.on { background: #b79cff; border-color: #b79cff; color: #fff; }
+.switch:disabled, .role-chip:disabled { opacity: .45; cursor: default; }
+.space-edit { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; display: flex; gap: 10px; align-items: center; background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 10px 12px; }
+.space-name-input { flex: 1; font: inherit; font-size: 18px; color: var(--ink); border: 2px solid var(--lav); border-radius: 16px; padding: 12px 14px; min-width: 0; width: 0; box-sizing: border-box; height: 52px; }
+.save-btn { flex: none; font-size: 17px; font-weight: 700; padding: 0 22px; height: 52px; min-width: 84px; }
 .save-btn:not(:disabled) { background: #ff8fab; border-color: #ff8fab; color: #fff; }
 .save-btn:disabled { opacity: .4; }
+
+/* ---- 화면 전환 애니메이션: 메인 → 공간 줌인 ---- */
+.room-scroll.is-zooming { overflow: hidden; }
+.room-wrap.zoom-in { transform: scale(3.2); opacity: 0; transition: transform .48s cubic-bezier(.5, 0, .75, .4), opacity .22s ease-in .26s; pointer-events: none; }
+main.home { animation: page-in .38s cubic-bezier(.2, .7, .3, 1); }
+@keyframes page-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { main.home { animation: none; } .room-wrap.zoom-in { transition: none; } }

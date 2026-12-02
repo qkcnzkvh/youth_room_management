@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import RoomMap from '../components/roomMap/RoomMap.jsx'
 import HotspotLayer from '../components/roomMap/HotspotLayer.jsx'
@@ -6,6 +6,7 @@ import HotspotLabel from '../components/roomMap/HotspotLabel.jsx'
 import HotspotEditorLayer from '../components/roomMap/HotspotEditor.jsx'
 import HotspotEditorPanel from '../components/roomMap/HotspotEditorPanel.jsx'
 import { HOTSPOTS } from '../config/hotspots.js'
+import { centroid } from '../components/roomMap/geometry.js'
 import { useItems } from '../lib/ItemsContext.jsx'
 
 const DRAFT_KEY = 'hotspot-draft-v1'
@@ -29,7 +30,23 @@ export default function Home() {
   const labelSlug = touched ?? hover
 
   const names = useMemo(() => Object.fromEntries(spaces.map((s) => [s.slug, s.name])), [spaces])
-  const goto = (slug) => navigate(`/space/${slug}`)
+  const [zoomTo, setZoomTo] = useState(null)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  // 눌린 공간 쪽으로 카메라가 다가가듯 확대한 뒤 이동한다(움직임 줄이기 설정이면 바로 이동).
+  const goto = (slug) => {
+    if (timer.current) return
+    const pts = HOTSPOTS[slug]
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!pts || reduce || editMode) return navigate(`/space/${slug}`)
+    setTouched(null)
+    setHover(null)
+    setZoomTo(centroid(pts))
+    timer.current = setTimeout(() => {
+      timer.current = null
+      navigate(`/space/${slug}`)
+    }, 480)
+  }
 
   useEffect(() => {
     if (!editMode) return
@@ -58,6 +75,7 @@ export default function Home() {
 
       <section className="map-card">
         <RoomMap
+          zoomTo={zoomTo}
           onBackgroundClick={() => setTouched(null)}
           overlay={
             !editMode && labelSlug && HOTSPOTS[labelSlug] ? (

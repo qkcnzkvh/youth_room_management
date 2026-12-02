@@ -62,22 +62,26 @@ export default function Admin() {
             const me = u.id === session.user.id
             return (
               <li key={u.id} className="user-row">
-                <div className="user-side">
-                  {!me && (u.status === 'approved'
-                    ? <button type="button" className="btn danger" disabled={!!busyId} onClick={() => update(u, { status: 'blocked' }, `${u.name} 해제`)}>해제</button>
-                    : <button type="button" className="btn primary" disabled={!!busyId} onClick={() => update(u, { status: 'approved' }, `${u.name} 승인`)}>승인</button>)}
-                </div>
                 <div className="user-name">
                   <strong>{u.name}{me && ' (나)'}</strong>
-                  <small>{STATUS_LABEL[u.status]}{u.role === 'admin' && ' · 마스터'}</small>
+                  <small>{STATUS_LABEL[u.status]}</small>
                 </div>
-                <div className="user-side user-side-right">
-                  {!me && u.status === 'approved' && (
-                    <button type="button" className="btn" disabled={!!busyId} onClick={() => update(u, { role: u.role === 'admin' ? 'user' : 'admin' }, u.role === 'admin' ? '관리자 해제' : '관리자 지정')}>
-                      {u.role === 'admin' ? '관리자 해제' : '관리자 지정'}
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={u.status === 'approved'}
+                  aria-label={`${u.name} 승인`}
+                  className={`switch${u.status === 'approved' ? ' on' : ''}`}
+                  disabled={!!busyId || me}
+                  onClick={() => update(u, { status: u.status === 'approved' ? 'blocked' : 'approved' }, u.status === 'approved' ? `${u.name} 해제` : `${u.name} 승인`)}
+                ><span className="knob" /></button>
+                <button
+                  type="button"
+                  aria-pressed={u.role === 'admin'}
+                  className={`role-chip${u.role === 'admin' ? ' on' : ''}`}
+                  disabled={!!busyId || me || u.status !== 'approved'}
+                  onClick={() => update(u, { role: u.role === 'admin' ? 'user' : 'admin' }, u.role === 'admin' ? '관리자 해제' : '관리자 지정')}
+                >관리자</button>
               </li>
             )
           })}
