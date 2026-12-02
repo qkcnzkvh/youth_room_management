@@ -294,3 +294,7 @@ h1.is-editable { cursor: text; }
 .door-edit .edge::before { content: ''; width: 6px; height: 36px; max-height: 70%; border-radius: 6px; background: #e0436f; opacity: .75; }
 .door-edit .edge-l { left: 0; }
 .door-edit .edge-r { right: 0; }
+.door-edit .edge-t, .door-edit .edge-b { left: 22px; right: 22px; top: auto; bottom: auto; width: auto; height: 22px; cursor: ns-resize; }
+.door-edit .edge-t::before, .door-edit .edge-b::before { width: 36px; height: 6px; max-height: none; max-width: 70%; }
+.door-edit .edge-t { top: 0; }
+.door-edit .edge-b { bottom: 0; }

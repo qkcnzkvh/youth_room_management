@@ -3,14 +3,6 @@ import { Link } from 'react-router-dom'
 import { inCell } from '../../config/cabinets.js'
 import { MAX_COLS, MAX_SPAN, collides, gridSize } from '../../lib/cabinetGrid.js'
 
-const Stepper = ({ label, value, max, onChange }) => (
-  <span className="size-step" onClick={(e) => e.stopPropagation()}>
-    {label}
-    <button type="button" aria-label={`${label} 줄이기`} disabled={value <= 1} onClick={() => onChange(value - 1)}>−</button>
-    <button type="button" aria-label={`${label} 늘리기`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
-  </span>
-)
-
 const GAP = 10
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
@@ -18,7 +10,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 // editing(관리자): 문마다 가로·세로 크기를 늘리고 줄이거나 삭제하고, 빈 자리를 눌러 칸을 만든다.
 export default function CabinetView({ slug, cells, items, editing, onResize, onDelete, onAddAt }) {
   const gridRef = useRef(null)
-  const [drag, setDrag] = useState(null) // { id, preview:{row,col,colSpan}, valid }
+  const [drag, setDrag] = useState(null) // { id, preview:{row,col,colSpan,rowSpan}, valid }
   const used = gridSize(cells)
   const cols = editing ? Math.min(MAX_COLS, used.cols + 1) : used.cols
   const rows = editing ? used.rows + 1 : used.rows
@@ -30,7 +22,7 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
     if (!collides(cells, { id: null, row: r, col: c, rowSpan: 1, colSpan: 1 })) empties.push({ r, c })
   }
 
-  // 드래그 시작: mode = 'move' | 'left' | 'right'. 놓을 때 자리가 비어 있으면 저장, 아니면 원래대로.
+  // 드래그 시작: mode = 'move' | 'left' | 'right' | 'top' | 'bottom'. 놓을 때 자리가 비어 있으면 저장, 아니면 원래대로.
   const startDrag = (e, cell, mode) => {
     if (e.button !== undefined && e.button !== 0) return
     if (mode === 'move' && e.target.closest('button')) return
@@ -42,17 +34,21 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
     const x0 = e.clientX, y0 = e.clientY
     const calc = (ev) => {
       const dc = Math.round((ev.clientX - x0) / colW), dr = Math.round((ev.clientY - y0) / rowH)
-      let p = { row: cell.row, col: cell.col, colSpan: cell.colSpan }
+      let p = { row: cell.row, col: cell.col, colSpan: cell.colSpan, rowSpan: cell.rowSpan }
       if (mode === 'move') p = { ...p, col: clamp(cell.col + dc, 0, cols - cell.colSpan), row: clamp(cell.row + dr, 0, rows - cell.rowSpan) }
       else if (mode === 'left') {
         const col = clamp(cell.col + dc, Math.max(0, cell.col + cell.colSpan - MAX_SPAN), cell.col + cell.colSpan - 1)
         p = { ...p, col, colSpan: cell.col + cell.colSpan - col }
-      } else p = { ...p, colSpan: clamp(cell.colSpan + dc, 1, Math.min(MAX_SPAN, cols - cell.col)) }
+      } else if (mode === 'top') {
+        const row = clamp(cell.row + dr, Math.max(0, cell.row + cell.rowSpan - MAX_SPAN), cell.row + cell.rowSpan - 1)
+        p = { ...p, row, rowSpan: cell.row + cell.rowSpan - row }
+      } else if (mode === 'bottom') p = { ...p, rowSpan: clamp(cell.rowSpan + dr, 1, Math.min(MAX_SPAN, rows - cell.row)) }
+      else p = { ...p, colSpan: clamp(cell.colSpan + dc, 1, Math.min(MAX_SPAN, cols - cell.col)) }
       return { preview: p, valid: !collides(cells, { ...cell, ...p }) }
     }
     const target = e.currentTarget
     target.setPointerCapture?.(e.pointerId)
-    let last = { preview: { row: cell.row, col: cell.col, colSpan: cell.colSpan }, valid: true }
+    let last = { preview: { row: cell.row, col: cell.col, colSpan: cell.colSpan, rowSpan: cell.rowSpan }, valid: true }
     setDrag({ id: cell.id, ...last })
     const move = (ev) => { last = calc(ev); setDrag({ id: cell.id, ...last }) }
     const end = (ev) => {
@@ -61,7 +57,7 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
       target.removeEventListener('pointercancel', end)
       setDrag(null)
       const p = last.preview
-      if (ev.type !== 'pointercancel' && last.valid && (p.row !== cell.row || p.col !== cell.col || p.colSpan !== cell.colSpan)) onResize(cell, p)
+      if (ev.type !== 'pointercancel' && last.valid && (p.row !== cell.row || p.col !== cell.col || p.colSpan !== cell.colSpan || p.rowSpan !== cell.rowSpan)) onResize(cell, p)
     }
     target.addEventListener('pointermove', move)
     target.addEventListener('pointerup', end)
@@ -87,10 +83,9 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
               <div key={cell.id} className={`door door-edit${dr ? (dr.valid ? ' is-dragging' : ' is-blocked') : ''}`} style={pos} onPointerDown={(e) => startDrag(e, cell, 'move')}>
                 <span className="edge edge-l" aria-label={`${cell.key} 왼쪽으로 늘리기`} onPointerDown={(e) => startDrag(e, cell, 'left')} />
                 <span className="edge edge-r" aria-label={`${cell.key} 오른쪽으로 늘리기`} onPointerDown={(e) => startDrag(e, cell, 'right')} />
+                <span className="edge edge-t" aria-label={`${cell.key} 위쪽으로 늘리기`} onPointerDown={(e) => startDrag(e, cell, 'top')} />
+                <span className="edge edge-b" aria-label={`${cell.key} 아래쪽으로 늘리기`} onPointerDown={(e) => startDrag(e, cell, 'bottom')} />
                 <strong>{cell.key}</strong>
-                <div className="size-row">
-                  <Stepper label="세로" value={cell.rowSpan} max={MAX_SPAN} onChange={(v) => onResize(cell, { rowSpan: v })} />
-                </div>
                 <button type="button" className="door-del" aria-label={`${cell.key} 칸 삭제`} onClick={() => onDelete(cell)}>✕</button>
               </div>
             )
