@@ -6,7 +6,6 @@ const Stepper = ({ label, value, max, onChange }) => (
   <span className="size-step" onClick={(e) => e.stopPropagation()}>
     {label}
     <button type="button" aria-label={`${label} 줄이기`} disabled={value <= 1} onClick={() => onChange(value - 1)}>−</button>
-    <b>{value}</b>
     <button type="button" aria-label={`${label} 늘리기`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
   </span>
 )

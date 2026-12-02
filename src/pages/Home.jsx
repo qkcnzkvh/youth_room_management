@@ -90,6 +90,7 @@ export default function Home() {
               hotspots={HOTSPOTS}
               names={names}
               activeSlug={labelSlug}
+              touchedSlug={touched}
               onHover={setHover}
               onTouchSelect={setTouched}
               onNavigate={goto}

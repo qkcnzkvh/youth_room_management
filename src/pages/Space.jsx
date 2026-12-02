@@ -63,7 +63,7 @@ export default function Space({ notFound }) {
   const cabinet = isCabinet(slug) ? sortCells(cabinetCells(slug)) : null
   const cellKeys = cabinet ?? []
   const cellInfo = cell && cell !== '__none' ? cellKeys.find((c) => c.key === cell) : null
-  const inCabinetOverview = cabinet && !cell
+  const inCabinetOverview = cabinet && !cell && (cabinet.length > 0 || layoutEdit) // 칸이 아직 없으면 평소처럼 비품 목록
   // 캐비넷 안의 한 칸: 그 칸 비품만. 그 외 공간: 칸 이름이 있으면 칸별 묶음.
   const shown = !cabinet || !cell
     ? items
@@ -71,12 +71,12 @@ export default function Space({ notFound }) {
       ? items.filter((i) => !cellKeys.some((c) => inCell(i.slot, c.key)))
       : items.filter((i) => inCell(i.slot, cell))
   const slots = [...new Set(items.map((i) => i.slot).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }))
-  const useGroups = !cabinet && slots.length > 0
+  const useGroups = !(cabinet && cabinet.length > 0) && slots.length > 0
   const groups = useGroups
     ? [...slots.map((name) => ({ name, list: shown.filter((i) => i.slot === name) })), ...(shown.some((i) => !i.slot) ? [{ name: '칸 미지정', list: shown.filter((i) => !i.slot) }] : [])]
     : [{ name: null, list: shown }]
   const defaultSlot = cell && cell !== '__none' ? (shown[0]?.slot || cell) : ''
-  const layoutEditable = canEdit && inCabinetOverview && cabinet.length > 0 && !cabinet[0].readOnly
+  const layoutEditable = canEdit && !!cabinet && !cell && !cabinet[0]?.readOnly
   const run = async (fn, okMsg) => {
     try { await fn(); if (okMsg) toast(okMsg) } catch (e) { toast(e.message || '저장하지 못했어요.', 'error'); throw e }
   }
@@ -86,6 +86,7 @@ export default function Space({ notFound }) {
     <main className="home space-page">
       <BackButton to={cell ? `/space/${slug}` : '/'} label={cell ? `${space.name}로` : '메인으로'} />
       <header className="home-head space-head">
+        <div className="title-row">
         <EditableTitle
           key={title}
           value={title}
@@ -99,12 +100,13 @@ export default function Space({ notFound }) {
             }
           }, `"${name}"(으)로 바꿨어요`)}
         />
-        <p>{subtitle}</p>
         {layoutEditable && (
           <button type="button" className={`btn edit-layout${layoutEdit ? ' primary' : ''}`} onClick={() => setLayoutEdit((v) => !v)}>
-            {layoutEdit ? '편집 끝내기' : '칸 배치 편집'}
+            {layoutEdit ? '완료' : '배치 바꾸기'}
           </button>
         )}
+        </div>
+        <p>{subtitle}</p>
         {!inCabinetOverview && <button type="button" className="btn primary add-btn" onClick={() => setForm('new')}>+ 비품 추가</button>}
       </header>
       {inCabinetOverview && <CabinetView
