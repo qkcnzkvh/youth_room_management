@@ -285,3 +285,12 @@ h1.is-editable { cursor: text; }
 .title-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .title-row h1 { margin: 0; }
 .edit-layout { margin-top: 0; flex: none; padding: 6px 14px; font-size: 14px; }
+
+/* 배치 바꾸기: 끌어서 이동, 좌우 가장자리 손잡이로 폭 조절 */
+.door-edit { cursor: grab; touch-action: none; user-select: none; z-index: 1; }
+.door-edit.is-dragging { z-index: 3; cursor: grabbing; border-color: #e0436f; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.door-edit.is-blocked { z-index: 3; border-color: #c2305a; background: #ffd7df; }
+.door-edit .edge { position: absolute; top: 0; bottom: 0; width: 22px; cursor: ew-resize; touch-action: none; display: grid; place-items: center; }
+.door-edit .edge::before { content: ''; width: 6px; height: 36px; max-height: 70%; border-radius: 6px; background: #e0436f; opacity: .75; }
+.door-edit .edge-l { left: 0; }
+.door-edit .edge-r { right: 0; }
