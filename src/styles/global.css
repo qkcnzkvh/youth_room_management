@@ -301,3 +301,9 @@ h1.is-editable { cursor: text; }
 
 /* 키보드 탐색 시 현재 위치 표시 (마우스·터치 클릭에는 나타나지 않음) */
 a:focus-visible, button:focus-visible, .chip:focus-visible, .door:focus-visible { outline: 3px solid #e0436f; outline-offset: 2px; }
+
+/* 설명 글씨 수정 */
+.is-editable-text { cursor: text; border-bottom: 1px dashed rgba(138, 127, 168, .6); }
+.is-editable-text.is-empty { color: var(--ink-soft); font-style: italic; opacity: .8; }
+.text-input { font: inherit; font-size: 14px; color: var(--ink); border: 2px solid var(--lav); border-radius: 12px; padding: 3px 10px; width: min(100%, 260px); background: #fff; }
+.door-desc { font-size: 13px; color: var(--ink-soft); max-width: 100%; }

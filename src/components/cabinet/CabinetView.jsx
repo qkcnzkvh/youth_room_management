@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import EditableText from '../common/EditableText.jsx'
 import { Link } from 'react-router-dom'
 import { inCell } from '../../config/cabinets.js'
 import { MAX_COLS, MAX_SPAN, collides, gridSize } from '../../lib/cabinetGrid.js'
@@ -8,7 +9,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 // 캐비넷 모양: 칸마다 문 하나. 문을 누르면 그 칸의 비품 목록으로 들어간다.
 // editing(관리자): 문마다 가로·세로 크기를 늘리고 줄이거나 삭제하고, 빈 자리를 눌러 칸을 만든다.
-export default function CabinetView({ slug, cells, items, editing, onResize, onDelete, onAddAt }) {
+export default function CabinetView({ slug, cells, items, editing, onResize, onDelete, onAddAt, onDesc }) {
   const gridRef = useRef(null)
   const cleanup = useRef(null) // 진행 중인 드래그의 정리 함수 (동시에 하나만, 화면을 떠나면 해제)
   useEffect(() => () => cleanup.current?.(), [])
@@ -27,7 +28,7 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
   // 드래그 시작: mode = 'move' | 'left' | 'right' | 'top' | 'bottom'. 놓을 때 자리가 비어 있으면 저장, 아니면 원래대로.
   const startDrag = (e, cell, mode) => {
     if (e.button !== undefined && e.button !== 0) return
-    if (mode === 'move' && e.target.closest('button')) return
+    if (mode === 'move' && e.target.closest('button, input, .is-editable-text')) return
     if (cleanup.current) return // 이미 다른 손가락·칸을 끄는 중
     e.preventDefault(); e.stopPropagation()
     const el = e.currentTarget.closest('.door-edit')
@@ -94,6 +95,7 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
                 <span className="edge edge-t" aria-hidden="true" onPointerDown={(e) => startDrag(e, cell, 'top')} />
                 <span className="edge edge-b" aria-hidden="true" onPointerDown={(e) => startDrag(e, cell, 'bottom')} />
                 <strong>{cell.key}</strong>
+                <EditableText className="door-desc" value={cell.desc} canEdit={!cell.readOnly} onSave={(desc) => onDesc(cell, desc)} />
                 <button type="button" className="door-del" aria-label={`${cell.key} 칸 삭제`} onClick={() => onDelete(cell)}>✕</button>
               </div>
             )
