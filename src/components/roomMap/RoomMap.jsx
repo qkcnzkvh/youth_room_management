@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { ROOM_VIEWBOX } from '../../config/hotspots.js'
+import { useLayoutEffect, useRef } from 'react'
+import { ROOM_CENTER_X, ROOM_VIEWBOX } from '../../config/hotspots.js'
 import RoomImage from './RoomImage.jsx'
 import PanArrows from './PanArrows.jsx'
 
@@ -8,6 +8,11 @@ import PanArrows from './PanArrows.jsx'
 // overlay는 svg 위에 얹는 HTML(이름표 등). onBackgroundClick은 빈 곳을 눌렀을 때.
 export default function RoomMap({ children, overlay, onBackgroundClick, zoomTo }) {
   const scrollerRef = useRef(null)
+  // 처음 열 때 메인 공간(방)이 화면 가운데에 오도록 가로 위치를 맞춘다(일러스트가 화면보다 넓을 때만 의미가 있다).
+  useLayoutEffect(() => {
+    const el = scrollerRef.current
+    if (el) el.scrollLeft = (ROOM_CENTER_X / ROOM_VIEWBOX.width) * el.scrollWidth - el.clientWidth / 2
+  }, [])
   return (
     <div className="room-frame">
       <div className={`room-scroll${zoomTo ? ' is-zooming' : ''}`} ref={scrollerRef}>

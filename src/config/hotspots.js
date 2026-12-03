@@ -10,5 +10,6 @@ const localImage = Object.values(import.meta.glob('/private/room.svg', { eager: 
 
 const useLocal = Boolean(localSpots && localImage)
 export const ROOM_VIEWBOX = useLocal ? localSpots.ROOM_VIEWBOX : sample.ROOM_VIEWBOX
+export const ROOM_CENTER_X = useLocal ? (localSpots.ROOM_CENTER_X ?? localSpots.ROOM_VIEWBOX.width / 2) : (sample.ROOM_CENTER_X ?? sample.ROOM_VIEWBOX.width / 2)
 export const HOTSPOTS = useLocal ? localSpots.HOTSPOTS : sample.HOTSPOTS
 export const ROOM_IMAGE_URL = useLocal ? localImage : sampleImage

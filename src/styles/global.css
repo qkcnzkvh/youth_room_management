@@ -298,3 +298,6 @@ h1.is-editable { cursor: text; }
 .door-edit .edge-t::before, .door-edit .edge-b::before { width: 36px; height: 6px; max-height: none; max-width: 70%; }
 .door-edit .edge-t { top: 0; }
 .door-edit .edge-b { bottom: 0; }
+
+/* 키보드 탐색 시 현재 위치 표시 (마우스·터치 클릭에는 나타나지 않음) */
+a:focus-visible, button:focus-visible, .chip:focus-visible, .door:focus-visible { outline: 3px solid #e0436f; outline-offset: 2px; }

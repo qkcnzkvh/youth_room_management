@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { inCell } from '../../config/cabinets.js'
 import { MAX_COLS, MAX_SPAN, collides, gridSize } from '../../lib/cabinetGrid.js'
@@ -10,6 +10,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 // editing(관리자): 문마다 가로·세로 크기를 늘리고 줄이거나 삭제하고, 빈 자리를 눌러 칸을 만든다.
 export default function CabinetView({ slug, cells, items, editing, onResize, onDelete, onAddAt }) {
   const gridRef = useRef(null)
+  const cleanup = useRef(null) // 진행 중인 드래그의 정리 함수 (동시에 하나만, 화면을 떠나면 해제)
+  useEffect(() => () => cleanup.current?.(), [])
   const [drag, setDrag] = useState(null) // { id, preview:{row,col,colSpan,rowSpan}, valid }
   const used = gridSize(cells)
   const cols = editing ? Math.min(MAX_COLS, used.cols + 1) : used.cols
@@ -26,6 +28,7 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
   const startDrag = (e, cell, mode) => {
     if (e.button !== undefined && e.button !== 0) return
     if (mode === 'move' && e.target.closest('button')) return
+    if (cleanup.current) return // 이미 다른 손가락·칸을 끄는 중
     e.preventDefault(); e.stopPropagation()
     const el = e.currentTarget.closest('.door-edit')
     const gw = gridRef.current.getBoundingClientRect().width
@@ -51,14 +54,19 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
     let last = { preview: { row: cell.row, col: cell.col, colSpan: cell.colSpan, rowSpan: cell.rowSpan }, valid: true }
     setDrag({ id: cell.id, ...last })
     const move = (ev) => { last = calc(ev); setDrag({ id: cell.id, ...last }) }
-    const end = (ev) => {
+    const stop = () => {
       target.removeEventListener('pointermove', move)
       target.removeEventListener('pointerup', end)
       target.removeEventListener('pointercancel', end)
+      cleanup.current = null
+    }
+    const end = (ev) => {
+      stop()
       setDrag(null)
       const p = last.preview
       if (ev.type !== 'pointercancel' && last.valid && (p.row !== cell.row || p.col !== cell.col || p.colSpan !== cell.colSpan || p.rowSpan !== cell.rowSpan)) onResize(cell, p)
     }
+    cleanup.current = stop
     target.addEventListener('pointermove', move)
     target.addEventListener('pointerup', end)
     target.addEventListener('pointercancel', end)
@@ -81,10 +89,10 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
           if (editing) {
             return (
               <div key={cell.id} className={`door door-edit${dr ? (dr.valid ? ' is-dragging' : ' is-blocked') : ''}`} style={pos} onPointerDown={(e) => startDrag(e, cell, 'move')}>
-                <span className="edge edge-l" aria-label={`${cell.key} 왼쪽으로 늘리기`} onPointerDown={(e) => startDrag(e, cell, 'left')} />
-                <span className="edge edge-r" aria-label={`${cell.key} 오른쪽으로 늘리기`} onPointerDown={(e) => startDrag(e, cell, 'right')} />
-                <span className="edge edge-t" aria-label={`${cell.key} 위쪽으로 늘리기`} onPointerDown={(e) => startDrag(e, cell, 'top')} />
-                <span className="edge edge-b" aria-label={`${cell.key} 아래쪽으로 늘리기`} onPointerDown={(e) => startDrag(e, cell, 'bottom')} />
+                <span className="edge edge-l" aria-hidden="true" onPointerDown={(e) => startDrag(e, cell, 'left')} />
+                <span className="edge edge-r" aria-hidden="true" onPointerDown={(e) => startDrag(e, cell, 'right')} />
+                <span className="edge edge-t" aria-hidden="true" onPointerDown={(e) => startDrag(e, cell, 'top')} />
+                <span className="edge edge-b" aria-hidden="true" onPointerDown={(e) => startDrag(e, cell, 'bottom')} />
                 <strong>{cell.key}</strong>
                 <button type="button" className="door-del" aria-label={`${cell.key} 칸 삭제`} onClick={() => onDelete(cell)}>✕</button>
               </div>
