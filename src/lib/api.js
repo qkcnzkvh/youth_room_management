@@ -61,10 +61,35 @@ export async function updateCellRow(id, patch) {
 export const renameCellRpc = async (id, name) => check(await supabase.rpc('rename_cabinet_cell', { p_id: id, p_name: name }))
 export const deleteCellRow = async (id) => check(await supabase.from('cabinet_cells').delete().eq('id', id))
 
-export async function uploadPhoto(file) {
+const MAX_SIDE = 1024
+const JPEG_QUALITY = 0.8
+
+// 긴 변을 MAX_SIDE 이하로 줄여 JPEG로 다시 저장한다. 실패하거나 더 커지면 원본을 그대로 쓴다.
+async function shrinkImage(file) {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bmp.width * scale)
+    canvas.height = Math.round(bmp.height * scale)
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+    bmp.close?.()
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY))
+    if (blob && blob.size < file.size) return { body: blob, type: 'image/jpeg', ext: 'jpg' }
+  } catch {
+    // 브라우저가 못 읽는 형식이면 원본 업로드
+  }
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
-  const path = `${crypto.randomUUID()}.${ext || 'jpg'}`
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type })
+  return { body: file, type: file.type, ext: ext || 'jpg' }
+}
+
+export async function uploadPhoto(file) {
+  const { body, type, ext } = await shrinkImage(file)
+  const path = `${crypto.randomUUID()}.${ext}`
+  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: type })
   if (error) fail(error)
   return path
 }
