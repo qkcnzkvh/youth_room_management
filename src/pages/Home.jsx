@@ -69,9 +69,7 @@ export default function Home() {
   return (
     <main className="home">
       <header className="home-head">
-        <h1>
-          {import.meta.env.VITE_APP_TITLE} <span aria-hidden="true">🏡</span>
-        </h1>
+        <h1>청년부실에 오신 것을 환영합니다! 🏡</h1>
         <p>공간을 눌러 비품을 확인해 보세요</p>
       </header>
 
