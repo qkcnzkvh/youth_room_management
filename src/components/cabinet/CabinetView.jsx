@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import EditableText from '../common/EditableText.jsx'
 import { Link } from 'react-router-dom'
 import { inCell } from '../../config/cabinets.js'
-import { MAX_COLS, MAX_SPAN, collides, gridSize } from '../../lib/cabinetGrid.js'
+import { MAX_COLS, MAX_SPAN, collides, gridSize, positionLabels } from '../../lib/cabinetGrid.js'
 
 const GAP = 10
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 // 캐비넷 모양: 칸마다 문 하나. 문을 누르면 그 칸의 비품 목록으로 들어간다.
 // editing(관리자): 문마다 가로·세로 크기를 늘리고 줄이거나 삭제하고, 빈 자리를 눌러 칸을 만든다.
-export default function CabinetView({ slug, cells, items, editing, onResize, onDelete, onAddAt, onDesc }) {
+export default function CabinetView({ slug, cells, items, editing, onResize, onDelete, onAddAt }) {
+  const labels = positionLabels(cells)
   const gridRef = useRef(null)
   const cleanup = useRef(null) // 진행 중인 드래그의 정리 함수 (동시에 하나만, 화면을 떠나면 해제)
   useEffect(() => () => cleanup.current?.(), [])
@@ -95,7 +95,7 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
                 <span className="edge edge-t" aria-hidden="true" onPointerDown={(e) => startDrag(e, cell, 'top')} />
                 <span className="edge edge-b" aria-hidden="true" onPointerDown={(e) => startDrag(e, cell, 'bottom')} />
                 <strong>{cell.key}</strong>
-                <EditableText className="door-desc" value={cell.desc} canEdit={!cell.readOnly} onSave={(desc) => onDesc(cell, desc)} />
+                <small className="door-desc">{labels[cell.id]}</small>
                 <button type="button" className="door-del" aria-label={`${cell.key} 칸 삭제`} onClick={() => onDelete(cell)}>✕</button>
               </div>
             )
@@ -103,7 +103,7 @@ export default function CabinetView({ slug, cells, items, editing, onResize, onD
           return (
             <Link key={cell.id} to={`/space/${slug}/${encodeURIComponent(cell.key)}`} className="door" style={pos} aria-label={`${cell.key} ${n}종`}>
               <strong>{cell.key}</strong>
-              {cell.desc && <small>{cell.desc}</small>}
+              <small>{labels[cell.id]}</small>
               <span className={`door-count${n === 0 ? ' is-zero' : ''}`}>{n}</span>
             </Link>
           )

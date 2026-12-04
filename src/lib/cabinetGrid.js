@@ -11,7 +11,17 @@ export function cellsFromConfig(cabinets) {
   )
 }
 
-export const sortCells = (cells) => [...cells].sort((a, b) => a.row - b.row || a.col - b.col)
+// 칸의 위치 표시: 맨 윗줄은 1, 둘째 줄은 2. 한 줄에 칸이 여럿이면 왼쪽부터 2-1, 2-2. { 칸 id: '2-1' }
+export function positionLabels(cells) {
+  const out = {}
+  for (const c of cells) {
+    const sameRow = cells.filter((o) => o.row === c.row).sort((a, b) => a.col - b.col)
+    out[c.id] = sameRow.length > 1 ? `${c.row + 1}-${sameRow.indexOf(c) + 1}` : String(c.row + 1)
+  }
+  return out
+}
+
+export const sortCells = (cells) =>[...cells].sort((a, b) => a.row - b.row || a.col - b.col)
 
 export function gridSize(cells) {
   return {

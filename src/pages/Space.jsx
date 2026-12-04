@@ -5,9 +5,8 @@ import ScrollTopButton from '../components/common/ScrollTopButton.jsx'
 import CabinetView from '../components/cabinet/CabinetView.jsx'
 import { inCell } from '../config/cabinets.js'
 import EditableTitle from '../components/common/EditableTitle.jsx'
-import EditableText from '../components/common/EditableText.jsx'
 import NameDialog from '../components/common/NameDialog.jsx'
-import { sortCells } from '../lib/cabinetGrid.js'
+import { positionLabels, sortCells } from '../lib/cabinetGrid.js'
 import { useAuth } from '../lib/auth.jsx'
 import { supabase } from '../lib/supabase.js'
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
@@ -82,7 +81,7 @@ export default function Space({ notFound }) {
     try { await fn(); if (okMsg) toast(okMsg) } catch (e) { toast(e.message || '저장하지 못했어요.', 'error'); throw e }
   }
   const title = cell ? (cell === '__none' ? '칸 미지정' : cell) : space.name
-  const canEditDesc = canEdit && !!cellInfo && !cellInfo.readOnly
+  const cellPos = cellInfo ? positionLabels(cellKeys)[cellInfo.id] : null
   return (
     <main className="home space-page">
       <BackButton to={cell ? `/space/${slug}` : '/'} label={cell ? `${space.name}로` : '메인으로'} />
@@ -110,14 +109,7 @@ export default function Space({ notFound }) {
         {cell ? (
           <p>
             {space.name}
-            {(cellInfo?.desc || canEditDesc) && ' · '}
-            {cellInfo && (
-              <EditableText
-                value={cellInfo.desc}
-                canEdit={canEditDesc}
-                onSave={(desc) => run(() => updateCell(cellInfo, { desc }), '설명을 바꿨어요')}
-              />
-            )}
+            {cellPos && ` · ${cellPos}`}
             {` · 비품 ${shown.length}종`}
           </p>
         ) : (
@@ -132,7 +124,6 @@ export default function Space({ notFound }) {
           editing={layoutEdit && layoutEditable}
           onAddAt={(row, col) => setNewCellAt({ row, col })}
           onResize={(c, patch) => run(() => updateCell(c, patch)).catch(() => {})}
-          onDesc={(c, desc) => run(() => updateCell(c, { desc }), '설명을 바꿨어요')}
           onDelete={setCellToDelete}
         />}
       {!inCabinetOverview && (shown.length === 0 ? (
@@ -156,6 +147,7 @@ export default function Space({ notFound }) {
         <ItemFormModal
           item={form === 'new' ? null : form}
           slots={slots}
+          cells={cellKeys}
           defaultSlot={defaultSlot}
           onCancel={() => setForm(null)}
           onSubmit={async (data) => {

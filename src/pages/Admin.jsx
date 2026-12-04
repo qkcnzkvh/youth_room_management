@@ -11,20 +11,18 @@ import { firstFree, sortCells } from '../lib/cabinetGrid.js'
 const STATUS_LABEL = { pending: '승인 대기', approved: '승인됨', blocked: '차단됨' }
 const ORDER = { pending: 0, approved: 1, blocked: 2 }
 
-// 캐비넷의 칸 한 줄: 이름·설명 수정, 삭제
+// 캐비넷의 칸 한 줄: 이름 수정, 삭제
 function CellRow({ cell, onSave, onDelete }) {
   const [key, setKey] = useState(cell.key)
-  const [desc, setDesc] = useState(cell.desc)
   const [busy, setBusy] = useState(false)
-  const dirty = key.trim() !== cell.key || desc.trim() !== cell.desc
+  const dirty = key.trim() !== cell.key
   const save = async () => {
     setBusy(true)
-    try { await onSave(cell, { key, desc: desc.trim() }) } finally { setBusy(false) }
+    try { await onSave(cell, { key }) } finally { setBusy(false) }
   }
   return (
     <li className="cell-edit">
       <input className="space-name-input" value={key} maxLength={30} onChange={(e) => setKey(e.target.value)} aria-label={`${cell.key} 칸 이름`} />
-      <input className="space-name-input cell-desc" value={desc} maxLength={30} placeholder="설명(선택)" onChange={(e) => setDesc(e.target.value)} aria-label={`${cell.key} 설명`} />
       <button type="button" className="btn save-btn" disabled={!dirty || busy} onClick={save}>저장</button>
       <button type="button" className="btn danger cell-del" disabled={busy} onClick={() => onDelete(cell)} aria-label={`${cell.key} 삭제`}>삭제</button>
     </li>
