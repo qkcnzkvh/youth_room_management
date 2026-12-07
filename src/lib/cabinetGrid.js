@@ -21,7 +21,7 @@ export function positionLabels(cells) {
   return out
 }
 
-export const sortCells = (cells) =>[...cells].sort((a, b) => a.row - b.row || a.col - b.col)
+export const sortCells = (cells) => [...cells].sort((a, b) => a.row - b.row || a.col - b.col)
 
 export function gridSize(cells) {
   return {

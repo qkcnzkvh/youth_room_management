@@ -19,7 +19,7 @@ export default function ItemFormModal({ item, slots = [], cells = [], defaultSlo
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) return setError('이미지 파일만 올릴 수 있어요.')
-    if (file.size > 5 * 1024 * 1024) return setError('사진은 5MB 이하만 올릴 수 있어요.')
+    if (file.size > 30 * 1024 * 1024) return setError('사진이 너무 커요. 30MB 이하만 올릴 수 있어요.') // 올릴 때 알아서 줄여지므로 넉넉하게
     setError('')
     setPhotoFile(file)
     const reader = new FileReader()
@@ -46,7 +46,7 @@ export default function ItemFormModal({ item, slots = [], cells = [], defaultSlo
         <label>{item ? '수량' : '초기 수량'}<input type="number" min="0" step="1" inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
         {cells.length > 0 ? (
           <label>칸 (선택)
-            <select value={cells.find((c) => inCell(slot, c.key))?.key ?? (slot ? '__old' : '')} onChange={(e) => setSlot(e.target.value === '__old' ? item?.slot ?? '' : e.target.value)}>
+            <select value={(cells.find((c) => c.key === slot) ?? cells.find((c) => inCell(slot, c.key)))?.key ?? (slot ? '__old' : '')} onChange={(e) => setSlot(e.target.value === '__old' ? item?.slot ?? '' : e.target.value)}>
               <option value="">칸 미지정</option>
               {cells.map((c) => <option key={c.id} value={c.key}>{c.key} ({labels[c.id]})</option>)}
               {slot && !cells.some((c) => inCell(slot, c.key)) && <option value="__old">{slot} (없어진 칸)</option>}
