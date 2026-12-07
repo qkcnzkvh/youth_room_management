@@ -205,7 +205,8 @@ button, a, [role='link'], [role='tab'] { touch-action: manipulation; -webkit-tap
 
 /* ---- 뒤로가기(둥근 화살표) · 맨 위로 · 캐비넷 · 관리자 ---- */
 .back-btn {
-  display: inline-grid; place-items: center; width: 42px; height: 42px; margin-top: 18px;
+  display: grid; place-items: center; width: 42px; height: 42px; margin-top: 18px;
+  position: sticky; top: max(12px, env(safe-area-inset-top)); z-index: 5; /* 스크롤해도 왼쪽 위에 계속 보인다 */
   border-radius: 50%; background: #fff; color: var(--ink); border: 2px solid var(--pink);
   box-shadow: var(--shadow); text-decoration: none; cursor: pointer;
 }
