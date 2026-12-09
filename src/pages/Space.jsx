@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase.js'
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import ItemCard from '../components/items/ItemCard.jsx'
 import ItemFormModal from '../components/items/ItemFormModal.jsx'
+import { compareByTags, compareTags, orderTags } from '../lib/tags.js'
 import { useItems } from '../lib/ItemsContext.jsx'
 import { useToast } from '../components/common/Toast.jsx'
 
@@ -72,11 +73,15 @@ export default function Space({ notFound }) {
       ? items.filter((i) => !cellKeys.some((c) => inCell(i.slot, c.key)))
       : items.filter((i) => inCell(i.slot, cell))
   const slots = [...new Set(items.map((i) => i.slot).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }))
-  const allTags = [...new Set(allItems.flatMap((i) => i.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ko'))
+  const allTags = [...new Set(allItems.flatMap((i) => i.tags ?? []))].sort(compareTags)
   const tagSort = sortBy === 'tag' && allTags.length > 0
   const useGroups = !tagSort && !(cabinet && cabinet.length > 0) && slots.length > 0
+  const primary = (i) => orderTags(i.tags)[0] // 팀 태그가 있으면 팀이 묶음 기준, 묶음 안은 나머지 태그 → 이름순
+  const tagGroups = tagSort
+    ? [...new Set(shown.map(primary).filter(Boolean))].sort(compareTags).map((t) => ({ name: `#${t}`, list: shown.filter((i) => primary(i) === t).sort(compareByTags) }))
+    : []
   const groups = tagSort
-    ? [...allTags.filter((t) => shown.some((i) => i.tags?.includes(t))).map((t) => ({ name: `#${t}`, list: shown.filter((i) => i.tags?.includes(t)) })), ...(shown.some((i) => !i.tags?.length) ? [{ name: '태그 없음', list: shown.filter((i) => !i.tags?.length) }] : [])]
+    ? [...tagGroups, ...(shown.some((i) => !i.tags?.length) ? [{ name: '태그 없음', list: shown.filter((i) => !i.tags?.length) }] : [])]
     : useGroups
     ? [...slots.map((name) => ({ name, list: shown.filter((i) => i.slot === name) })), ...(shown.some((i) => !i.slot) ? [{ name: '칸 미지정', list: shown.filter((i) => !i.slot) }] : [])]
     : [{ name: null, list: shown }]

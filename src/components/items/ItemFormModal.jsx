@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { inCell } from '../../config/cabinets.js'
+import { compareTags, orderTags } from '../../lib/tags.js'
 import { positionLabels } from '../../lib/cabinetGrid.js'
 
 // 비품 추가/수정 폼. item이 있으면 수정, 없으면 추가.
@@ -40,7 +41,7 @@ export default function ItemFormModal({ item, slots = [], cells = [], allTags = 
     setCreated((list) => (list.includes(t) ? list : [...list, t]))
     setTags((list) => (list.includes(t) ? list : [...list, t]))
   }
-  const tagChoices = [...new Set([...allTags, ...(item?.tags ?? []), ...created, ...tags])].sort((a, b) => a.localeCompare(b, 'ko'))
+  const tagChoices = [...new Set([...allTags, ...(item?.tags ?? []), ...created, ...tags])].sort(compareTags)
 
   const submit = async (e) => {
     e.preventDefault()
@@ -49,7 +50,7 @@ export default function ItemFormModal({ item, slots = [], cells = [], allTags = 
     if (!trimmed) return setError('이름을 입력해 주세요.')
     if (!Number.isInteger(qty) || qty < 0) return setError('수량은 0 이상의 정수여야 해요.')
     setSaving(true) // 저장 중 중복 제출 방지
-    await onSubmit({ name: trimmed, quantity: qty, note: note.trim(), slot: slot.trim(), tags, photo, photoFile })
+    await onSubmit({ name: trimmed, quantity: qty, note: note.trim(), slot: slot.trim(), tags: orderTags(tags), photo, photoFile })
     setSaving(false)
   }
 
