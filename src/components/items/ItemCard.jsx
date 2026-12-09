@@ -13,6 +13,7 @@ export default function ItemCard({ item, onEdit, onDelete }) {
       </div>
       <div className="item-info">
         <strong>{item.name}</strong>
+        {item.tags?.length > 0 && <span className="tag-row">{item.tags.map((t) => <span key={t} className="tag">{t}</span>)}</span>}
         {item.note && <small>{item.note}</small>}
       </div>
       <StockStepper

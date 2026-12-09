@@ -19,6 +19,7 @@ const toItem = (row, slugById) => ({
   quantity: row.quantity,
   note: row.note ?? '',
   slot: row.slot ?? '',
+  tags: row.tags ?? [],
   photoPath: row.photo_path,
   photo: photoUrl(row.photo_path),
 })
@@ -96,9 +97,9 @@ export async function uploadPhoto(file) {
 
 export const removePhoto = (path) => path && supabase.storage.from(BUCKET).remove([path])
 
-export async function insertItem(spaceId, slug, { name, quantity, note, slot, photoPath }) {
+export async function insertItem(spaceId, slug, { name, quantity, note, slot, tags, photoPath }) {
   const row = check(
-    await supabase.from('items').insert({ space_id: spaceId, name, quantity, note, slot: slot ?? '', photo_path: photoPath ?? null }).select().single(),
+    await supabase.from('items').insert({ space_id: spaceId, name, quantity, note, slot: slot ?? '', tags: tags ?? [], photo_path: photoPath ?? null }).select().single(),
   )
   return toItem(row, { [spaceId]: slug })
 }

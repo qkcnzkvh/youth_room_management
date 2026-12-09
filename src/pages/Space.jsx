@@ -29,6 +29,7 @@ export default function Space({ notFound }) {
   const toast = useToast()
   const [form, setForm] = useState(null) // null | 'new' | item
   const [toDelete, setToDelete] = useState(null)
+  const [sortBy, setSortBy] = useState('name') // name | tag
   const space = spaces.find((s) => s.slug === slug)
 
   if (status === 'loading') {
@@ -71,8 +72,12 @@ export default function Space({ notFound }) {
       ? items.filter((i) => !cellKeys.some((c) => inCell(i.slot, c.key)))
       : items.filter((i) => inCell(i.slot, cell))
   const slots = [...new Set(items.map((i) => i.slot).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }))
-  const useGroups = !(cabinet && cabinet.length > 0) && slots.length > 0
-  const groups = useGroups
+  const allTags = [...new Set(allItems.flatMap((i) => i.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ko'))
+  const tagSort = sortBy === 'tag' && allTags.length > 0
+  const useGroups = !tagSort && !(cabinet && cabinet.length > 0) && slots.length > 0
+  const groups = tagSort
+    ? [...allTags.filter((t) => shown.some((i) => i.tags?.includes(t))).map((t) => ({ name: `#${t}`, list: shown.filter((i) => i.tags?.includes(t)) })), ...(shown.some((i) => !i.tags?.length) ? [{ name: '태그 없음', list: shown.filter((i) => !i.tags?.length) }] : [])]
+    : useGroups
     ? [...slots.map((name) => ({ name, list: shown.filter((i) => i.slot === name) })), ...(shown.some((i) => !i.slot) ? [{ name: '칸 미지정', list: shown.filter((i) => !i.slot) }] : [])]
     : [{ name: null, list: shown }]
   const defaultSlot = cell && cell !== '__none' ? (shown[0]?.slot || cell) : ''
@@ -126,6 +131,13 @@ export default function Space({ notFound }) {
           onResize={(c, patch) => run(() => updateCell(c, patch)).catch(() => {})}
           onDelete={setCellToDelete}
         />}
+      {!inCabinetOverview && allTags.length > 0 && shown.length > 0 && (
+        <div className="sort-bar" role="group" aria-label="정렬">
+          <span>정렬</span>
+          <button type="button" className={`tag-chip${!tagSort ? ' on' : ''}`} aria-pressed={!tagSort} onClick={() => setSortBy('name')}>이름순</button>
+          <button type="button" className={`tag-chip${tagSort ? ' on' : ''}`} aria-pressed={tagSort} onClick={() => setSortBy('tag')}>태그별</button>
+        </div>
+      )}
       {!inCabinetOverview && (shown.length === 0 ? (
         <section className="map-card placeholder-card">
           <p>아직 등록된 비품이 없어요.</p>
@@ -148,6 +160,7 @@ export default function Space({ notFound }) {
           item={form === 'new' ? null : form}
           slots={slots}
           cells={cellKeys}
+          allTags={allTags}
           defaultSlot={defaultSlot}
           onCancel={() => setForm(null)}
           onSubmit={async (data) => {

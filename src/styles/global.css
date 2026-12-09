@@ -131,8 +131,27 @@ body {
   background-repeat: no-repeat; background-position: right 14px center;
 }
 .modal select:focus-visible, .modal input:focus-visible { outline: 3px solid var(--peach); outline-offset: 1px; }
-.photo-field img { width: 96px; height: 96px; object-fit: cover; border-radius: 16px; }
-.photo-field .btn { justify-self: start; padding: 4px 12px; font-size: 12px; }
+.photo-field img { width: 96px; height: 96px; object-fit: cover; border-radius: 16px; flex: none; }
+.photo-preview { display: flex; align-items: center; gap: 12px; }
+.photo-btns { display: grid; gap: 6px; justify-items: start; }
+.photo-btns .btn { padding: 5px 14px; font-size: 13px; }
+.photo-drop { display: grid; justify-items: center; gap: 2px; padding: 16px; border: 2px dashed var(--lav); border-radius: 18px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+.photo-drop span { font-size: 26px; }
+.photo-drop strong { font-size: 15px; }
+.photo-drop small { color: var(--ink-soft); font-size: 12px; }
+.photo-drop:hover { border-color: var(--peach); background: var(--bg); }
+.photo-drop:focus-visible, .tag-chip:focus-visible { outline: 3px solid var(--peach); outline-offset: 1px; }
+.tag-field { display: grid; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+.tag-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip { font: inherit; font-size: 13px; color: var(--ink); background: #fff; border: 2px solid var(--lav); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.tag-chip.on { background: var(--lav); border-color: var(--ink-soft); font-weight: 700; }
+.tag-new { display: flex; gap: 8px; }
+.tag-new input { flex: 1; min-width: 0; }
+.tag-new .btn { padding: 4px 16px; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: 11px; color: var(--ink); background: var(--lav); border-radius: 999px; padding: 1px 8px; }
+.sort-bar { display: flex; align-items: center; gap: 8px; margin: 14px 4px 0; font-size: 13px; color: var(--ink-soft); }
+.sort-bar .tag-chip { padding: 2px 12px; }
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .form-error { color: var(--danger); font-size: 13px; }
 
