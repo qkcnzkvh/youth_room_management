@@ -337,3 +337,14 @@ a:focus-visible, button:focus-visible, .chip:focus-visible, .door:focus-visible 
 .is-editable-text.is-empty { color: var(--ink-soft); font-style: italic; opacity: .8; }
 .text-input { font: inherit; font-size: 14px; color: var(--ink); border: 2px solid var(--lav); border-radius: 12px; padding: 3px 10px; width: min(100%, 260px); background: #fff; }
 .door-desc { font-size: 13px; color: var(--ink-soft); max-width: 100%; }
+
+/* ---- 좁은 화면(폰): 비품 카드에서 이름·메모가 너무 좁아지지 않게 사진·버튼·간격을 줄인다 ---- */
+@media (max-width: 420px) {
+  .item-card { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 10px; padding: 12px; }
+  .item-photo { width: 44px; height: 44px; border-radius: 14px; font-size: 22px; }
+  .stock-qty, .stock-input { font-size: 22px; }
+  .stock-arrows { gap: 4px; }
+  .stock-arrows button { width: 38px; height: 34px; }
+  .item-info strong { overflow-wrap: anywhere; }
+  .space-page { padding-bottom: 96px; } /* 맨 위로 버튼이 마지막 카드를 가리지 않게 */
+}
