@@ -15,6 +15,7 @@ export default function ItemFormModal({ item, slots = [], cells = [], allTags = 
   const [photoFile, setPhotoFile] = useState(null)
   const [tags, setTags] = useState(item?.tags ?? [])
   const [newTag, setNewTag] = useState('')
+  const [created, setCreated] = useState([]) // 이 폼에서 새로 만든 태그: 껐다 켜도 목록에 남긴다
   const fileRef = useRef(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -36,9 +37,10 @@ export default function ItemFormModal({ item, slots = [], cells = [], allTags = 
     const t = newTag.trim().replace(/^#/, '')
     if (!t) return
     setNewTag('')
+    setCreated((list) => (list.includes(t) ? list : [...list, t]))
     setTags((list) => (list.includes(t) ? list : [...list, t]))
   }
-  const tagChoices = [...new Set([...allTags, ...tags])].sort((a, b) => a.localeCompare(b, 'ko'))
+  const tagChoices = [...new Set([...allTags, ...(item?.tags ?? []), ...created, ...tags])].sort((a, b) => a.localeCompare(b, 'ko'))
 
   const submit = async (e) => {
     e.preventDefault()
