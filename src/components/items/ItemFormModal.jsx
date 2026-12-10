@@ -34,6 +34,7 @@ export default function ItemFormModal({ item, slots = [], cells = [], allTags = 
   }
 
   const toggleTag = (t) => setTags((list) => (list.includes(t) ? list.filter((x) => x !== t) : [...list, t]))
+  // 한글은 글자를 조합하는 중에 Enter를 누르면 마지막 글자가 한 번 더 들어가므로(회계팀 → 회계팀, 팀), 조합 중인 Enter는 무시한다.
   const addTag = () => {
     const t = newTag.trim().replace(/^#/, '')
     if (!t) return
@@ -81,7 +82,7 @@ export default function ItemFormModal({ item, slots = [], cells = [], allTags = 
             </div>
           )}
           <div className="tag-new">
-            <input value={newTag} onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag() } }} maxLength={20} placeholder="새 태그 적고 추가" aria-label="새 태그" />
+            <input value={newTag} onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (e.nativeEvent.isComposing || e.keyCode === 229) return; addTag() }} maxLength={20} placeholder="새 태그 적고 추가" aria-label="새 태그" />
             <button type="button" className="btn" onClick={addTag} disabled={!newTag.trim()}>추가</button>
           </div>
         </div>
