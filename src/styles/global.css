@@ -348,3 +348,13 @@ a:focus-visible, button:focus-visible, .chip:focus-visible, .door:focus-visible 
   .item-info strong { overflow-wrap: anywhere; }
   .space-page { padding-bottom: 96px; } /* 맨 위로 버튼이 마지막 카드를 가리지 않게 */
 }
+
+/* ---- 비품 추가/수정 폼: 폰(iOS 사파리 포함)에서 입력칸이 옆으로 벗어나지 않게 폭을 명시 ---- */
+.modal { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
+.modal > *, .modal label, .photo-field, .tag-field { min-width: 0; max-width: 100%; }
+.modal input:not([type=file]):not([hidden]), .modal select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.modal select { text-overflow: ellipsis; }
+.tag-new input:not([type=file]) { width: 0; flex: 1; }
+.photo-preview { min-width: 0; }
+.photo-btns { min-width: 0; }
+.photo-btns .btn { max-width: 100%; }
