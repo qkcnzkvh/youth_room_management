@@ -358,3 +358,22 @@ a:focus-visible, button:focus-visible, .chip:focus-visible, .door:focus-visible 
 .photo-preview { min-width: 0; }
 .photo-btns { min-width: 0; }
 .photo-btns .btn { max-width: 100%; }
+
+/* 메인 검색 */
+.search-box { max-width: 560px; margin: 0 auto 16px; }
+.search-box input {
+  width: 100%; box-sizing: border-box; padding: 12px 18px; font: inherit; font-size: 16px; color: var(--ink);
+  background: var(--card); border: 2px solid var(--pink); border-radius: 999px; box-shadow: var(--shadow);
+}
+.search-box input:focus-visible { outline: 3px solid #e0436f; outline-offset: 2px; }
+.search-results { list-style: none; margin: 8px 0 0; padding: 6px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); max-height: 50vh; overflow-y: auto; }
+.search-results button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  padding: 10px 12px; font: inherit; color: var(--ink); background: none; border: 0; border-radius: 12px; cursor: pointer;
+}
+.search-results button:hover { background: var(--pink); }
+.search-results button span { font-size: 13px; color: var(--ink-soft); }
+.search-empty { padding: 12px; text-align: center; color: var(--ink-soft); }
+.item-card.found { outline: 3px solid var(--accent); outline-offset: 2px; animation: found-flash 1.6s ease-out 1; }
+@keyframes found-flash { 0% { background: var(--pink); } 100% { background: var(--card); } }
+@media (prefers-reduced-motion: reduce) { .item-card.found { animation: none; } }

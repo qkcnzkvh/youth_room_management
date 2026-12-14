@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BackButton from '../components/common/BackButton.jsx'
 import ScrollTopButton from '../components/common/ScrollTopButton.jsx'
 import CabinetView from '../components/cabinet/CabinetView.jsx'
@@ -20,6 +20,8 @@ import { useToast } from '../components/common/Toast.jsx'
 // 캐비넷 공간(CABINETS)은 /space/:slug 에서 캐비넷 모양을 먼저 보여주고, /space/:slug/:cell 에서 그 칸의 비품을 보여준다.
 export default function Space({ notFound }) {
   const { slug, cell } = useParams()
+  const [params] = useSearchParams()
+  const foundId = params.get('item') // 메인 검색에서 넘어온 비품
   const { spaces, status, reload, items: allItems, addItem, updateItem, deleteItem, isCabinet, cabinetCells, renameSpace, addCell, updateCell, deleteCell } = useItems()
   const { isAdmin } = useAuth()
   const navigate = useNavigate()
@@ -32,6 +34,9 @@ export default function Space({ notFound }) {
   const [toDelete, setToDelete] = useState(null)
   const [sortBy, setSortBy] = useState('name') // name | tag
   const space = spaces.find((s) => s.slug === slug)
+  useEffect(() => {
+    if (foundId) document.getElementById(`item-${foundId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [foundId, status, allItems.length])
 
   if (status === 'loading') {
     return <main className="home"><p className="hint" style={{ textAlign: 'center' }}>불러오는 중…</p></main>
@@ -153,7 +158,7 @@ export default function Space({ notFound }) {
             {g.name && <h2 className="slot-title">{g.name} <small>{g.list.length}</small></h2>}
             <ul className="item-list">
               {g.list.map((item) => (
-                <ItemCard key={item.id} item={item} onEdit={setForm} onDelete={setToDelete} />
+                <ItemCard key={item.id} item={item} highlight={String(item.id) === foundId} onEdit={setForm} onDelete={setToDelete} />
               ))}
             </ul>
           </section>
